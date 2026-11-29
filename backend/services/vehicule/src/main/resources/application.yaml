@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: vehicule
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/cooplogistics}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    default-schema: public
+    baseline-on-migrate: true
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  cloud:
+    config:
+      enabled: ${SPRING_CLOUD_CONFIG_ENABLED:false}
+
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:false}
+
+server:
+  port: ${PORT:8082}
+
+logging:
+  level:
+    com.cooplogistc: DEBUG
+    org.flywaydb: INFO
+    org.springframework.web: INFO
