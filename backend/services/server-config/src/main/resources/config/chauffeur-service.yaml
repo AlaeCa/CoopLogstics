@@ -1,0 +1,28 @@
+# =============================================================================
+# CoopLogistics - Configuration du Microservice Chauffeur (chauffeur-service)
+# =============================================================================
+
+server:
+  port: ${PORT:8081}
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/chauffeur_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+logging:
+  level:
+    com.cooplogistic.chauffeur: DEBUG
+    org.flywaydb: INFO
+    org.springframework.web: INFO

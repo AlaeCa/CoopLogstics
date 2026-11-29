@@ -1,5 +1,6 @@
 package com.cooplogistc.mapper;
 
+import com.cooplogistc.client.dto.ChauffeurDTO;
 import com.cooplogistc.dto.AffectationVehiculeRequestDTO;
 import com.cooplogistc.dto.AffectationVehiculeResponseDTO;
 import com.cooplogistc.entity.AffectationVehicule;
@@ -23,6 +24,10 @@ public class AffectationVehiculeMapper {
     }
 
     public AffectationVehiculeResponseDTO toDTO(AffectationVehicule entity) {
+        return toDTO(entity, null);
+    }
+
+    public AffectationVehiculeResponseDTO toDTO(AffectationVehicule entity, ChauffeurDTO chauffeur) {
         if (entity == null) {
             return null;
         }
@@ -31,6 +36,7 @@ public class AffectationVehiculeMapper {
                 .vehiculeId(entity.getVehicule() != null ? entity.getVehicule().getId() : null)
                 .vehiculeImmatriculation(entity.getVehicule() != null ? entity.getVehicule().getImmatriculation() : null)
                 .chauffeurId(entity.getChauffeurId())
+                .chauffeur(chauffeur)
                 .dateDebut(entity.getDateDebut())
                 .dateFin(entity.getDateFin())
                 .statut(entity.getStatut())
