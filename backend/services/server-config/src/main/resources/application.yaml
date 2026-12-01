@@ -4,17 +4,14 @@ server:
 spring:
   application:
     name: server-config
-  profiles:
-    active: ${SPRING_PROFILES_ACTIVE:native}
+
   cloud:
     config:
       server:
-        native:
-          search-locations: classpath:/config
         git:
           uri: ${CONFIG_GIT_URI:https://github.com/AlaeCa/Cooplogistic-config-server.git}
           clone-on-start: true
-          try-master-branch: false
+          default-label: main
 
 logging:
   level:
