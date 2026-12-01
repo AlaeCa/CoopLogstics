@@ -1,0 +1,116 @@
+// Schéma de la base du service Livraison & Suivi (MCD 04_Livraison_Suivi)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────── Énumérations ───────────────
+
+enum StatutLivraison {
+  EN_ATTENTE
+  EN_COURS
+  LIVREE
+  ECHEC
+}
+
+enum TypeIncident {
+  CLIENT_ABSENT
+  ADRESSE_INTROUVABLE
+  COLIS_ENDOMMAGE
+  REFUS_CLIENT
+  AUTRE
+}
+
+enum StatutIncident {
+  OUVERT
+  EN_TRAITEMENT
+  RESOLU
+}
+
+enum TypeNotification {
+  STATUT_LIVRAISON
+  INCIDENT
+  INFORMATION
+}
+
+enum StatutNotification {
+  EN_ATTENTE
+  ENVOYEE
+  ECHEC
+}
+
+// ─────────────── Tables ───────────────
+
+model Livraison {
+  id            Int             @id @default(autoincrement())
+  commandeId    BigInt          @map("commande_id")
+  tourneeId     BigInt          @map("tournee_id")
+  statut        StatutLivraison @default(EN_ATTENTE)
+  dateLivraison DateTime?       @map("date_livraison")
+  dateCreation  DateTime        @default(now()) @map("date_creation")
+  dateMaj       DateTime        @updatedAt @map("date_maj")
+
+  preuves   PreuveLivraison[]
+  incidents Incident[]
+
+  @@index([commandeId])
+  @@index([tourneeId])
+  @@map("livraison")
+}
+
+model PreuveLivraison {
+  id             Int      @id @default(autoincrement())
+  livraisonId    Int      @map("livraison_id")
+  signatureUrl   String?  @map("signature_url")
+  photoUrl       String?  @map("photo_url")
+  dateValidation DateTime @default(now()) @map("date_validation")
+  latitude       Float
+  longitude      Float
+
+  livraison Livraison @relation(fields: [livraisonId], references: [id], onDelete: Cascade)
+
+  @@index([livraisonId])
+  @@map("preuve_livraison")
+}
+
+model Incident {
+  id              Int            @id @default(autoincrement())
+  livraisonId     Int?           @map("livraison_id")
+  type            TypeIncident
+  description     String?
+  dateSignalement DateTime       @default(now()) @map("date_signalement")
+  statut          StatutIncident @default(OUVERT)
+
+  livraison Livraison? @relation(fields: [livraisonId], references: [id], onDelete: SetNull)
+
+  @@index([livraisonId])
+  @@map("incident")
+}
+
+model PositionGps {
+  id         Int      @id @default(autoincrement())
+  tourneeId  BigInt   @map("tournee_id")
+  latitude   Float
+  longitude  Float
+  horodatage DateTime @default(now())
+
+  @@index([tourneeId, horodatage])
+  @@map("position_gps")
+}
+
+model Notification {
+  id            Int                @id @default(autoincrement())
+  utilisateurId String             @map("utilisateur_id")
+  type          TypeNotification
+  message       String
+  statut        StatutNotification @default(EN_ATTENTE)
+  dateEnvoi     DateTime?          @map("date_envoi")
+
+  @@index([utilisateurId])
+  @@map("notification")
+}
