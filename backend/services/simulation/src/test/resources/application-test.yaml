@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: simulation-test
+
+  datasource:
+    url: jdbc:h2:mem:simulationdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: false
+
+  cloud:
+    config:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
+
+application:
+  clients:
+    vehicule-service:
+      url: http://localhost:8082
+    tournee-service:
+      url: http://localhost:8083
+  simulation:
+    default-fuel-price-per-liter: 12.50
+    default-cost-per-km: 4.50
+    default-fixed-cost-per-trip: 150.00
+    road-tortuosity-factor: 1.20

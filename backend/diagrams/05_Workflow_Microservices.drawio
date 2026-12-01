@@ -1,0 +1,111 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-01T22:02:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="05_Workflow_Microservices" name="05_Workflow_Microservices">
+    <mxGraphModel dx="1450" dy="950" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="CoopLogistics — Workflow &amp; Interactions des Microservices" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#163E63;" vertex="1" parent="1">
+          <mxGeometry x="50" y="20" width="1300" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Platform Bar -->
+        <mxCell id="platform_group" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4F6F9;strokeColor=#B8C4D0;strokeWidth=1.5;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="80" width="1300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="platform_label" value="&lt;b&gt;INFRASTRUCTURE SPRING CLOUD&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#4B5D70;" vertex="1" parent="1">
+          <mxGeometry x="70" y="88" width="260" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="cfg" value="&lt;b&gt;server-config&lt;/b&gt; (:8888)&lt;br/&gt;Configuration centralisée Git YAML" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6ECF2;strokeColor=#5E7185;strokeWidth=1.5;fontSize=12;fontColor=#1F3245;" vertex="1" parent="1">
+          <mxGeometry x="360" y="95" width="280" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eur" value="&lt;b&gt;discovery (Eureka)&lt;/b&gt; (:8761)&lt;br/&gt;Registre &amp; découverte des services" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6ECF2;strokeColor=#5E7185;strokeWidth=1.5;fontSize=12;fontColor=#1F3245;" vertex="1" parent="1">
+          <mxGeometry x="700" y="95" width="280" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Upstream Domains: Order & Fleet -->
+        <mxCell id="ord" value="&lt;b style=&quot;font-size:14px;&quot;&gt;order-coop-service&lt;/b&gt; (:8084)&lt;hr/&gt;Coopérative • Commande • Colis&lt;br/&gt;Adresse • Facture • Réclamation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D8EAFB;strokeColor=#47708B;strokeWidth=2;fontSize=12;fontColor=#1E3548;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="200" width="280" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="chf" value="&lt;b style=&quot;font-size:14px;&quot;&gt;chauffeur-service&lt;/b&gt; (:8081)&lt;hr/&gt;Chauffeur • Disponibilité&lt;br/&gt;GET /api/chauffeurs/{id}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D9F2E6;strokeColor=#3D7A5E;strokeWidth=2;fontSize=12;fontColor=#1B3D2D;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="400" width="280" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="veh" value="&lt;b style=&quot;font-size:14px;&quot;&gt;vehicule&lt;/b&gt; (:8082)&lt;hr/&gt;Véhicule • Maintenance • Affectation&lt;br/&gt;GET /api/vehicules/{id}&lt;br/&gt;GET /api/affectations/{id}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D9F2E6;strokeColor=#3D7A5E;strokeWidth=2;fontSize=12;fontColor=#1B3D2D;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="590" width="280" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Core Routing & Mutualisation Flow -->
+        <mxCell id="sim" value="&lt;b style=&quot;font-size:14px;&quot;&gt;2. simulation&lt;/b&gt; (:8085)&lt;hr/&gt;&lt;b&gt;Simulation • SimulationCommande&lt;/b&gt;&lt;br/&gt;• POST /api/simulations (Haversine)&lt;br/&gt;• Calcule cout_isole vs cout_mutualise&lt;br/&gt;• POST /api/simulations/{id}/convertir-tournee" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3D6;strokeColor=#B7852A;strokeWidth=2;fontSize=12;fontColor=#4A350B;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="480" y="200" width="350" height="145" as="geometry" />
+        </mxCell>
+
+        <mxCell id="trn" value="&lt;b style=&quot;font-size:14px;&quot;&gt;3. tournee&lt;/b&gt; (:8083)&lt;hr/&gt;&lt;b&gt;Tournee • Arret • TourneeCommande • Validation&lt;/b&gt;&lt;br/&gt;• POST /api/tournees (BROUILLON)&lt;br/&gt;• POST /api/tournees/{id}/validations/soumettre&lt;br/&gt;• PATCH /api/validations-mutualisation/{id}/decider&lt;br/&gt;• PATCH /api/tournees/{id}/statut (EN_COURS → TERMINEE)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FBEACF;strokeColor=#A66B2B;strokeWidth=2;fontSize=12;fontColor=#472B0D;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="480" y="425" width="350" height="165" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cost" value="&lt;b style=&quot;font-size:14px;&quot;&gt;4. cost-allocation&lt;/b&gt; (:8086)&lt;hr/&gt;&lt;b&gt;RepartitionCout&lt;/b&gt;&lt;br/&gt;• POST /api/repartitions-cout/tournee/{id}/calculer&lt;br/&gt;• PRORATA_POIDS / VOLUME / MIXTE / EGALITAIRE&lt;br/&gt;• Montant &amp; Pourcentage par coopérative (∑ = 100%)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#B85C38;strokeWidth=2;fontSize=12;fontColor=#4A2010;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="480" y="665" width="350" height="145" as="geometry" />
+        </mxCell>
+
+        <!-- Downstream Delivery -->
+        <mxCell id="del" value="&lt;b style=&quot;font-size:14px;&quot;&gt;5. delivery-service&lt;/b&gt; (:8094)&lt;hr/&gt;Node.js / TypeScript&lt;br/&gt;Livraison • PreuveLivraison • Suivi GPS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE0F9;strokeColor=#6F4B9B;strokeWidth=2;fontSize=12;fontColor=#2F1D47;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="980" y="440" width="320" height="135" as="geometry" />
+        </mxCell>
+
+        <!-- Workflow Step Legend Box -->
+        <mxCell id="steps_box" value="&lt;b style=&quot;font-size:13px;color:#163E63;&quot;&gt;Séquence Métier (End-to-End)&lt;/b&gt;&lt;hr/&gt;&lt;div style=&quot;text-align:left;font-size:12px;line-height:1.55;&quot;&gt;&lt;b&gt;1. Préparation :&lt;/b&gt; Commandes (8084) + Flotte/Chauffeurs (8081/8082)&lt;br/&gt;&lt;b&gt;2. Simulation :&lt;/b&gt; Évaluation gains mutualisation (8085)&lt;br/&gt;&lt;b&gt;3. Tournée &amp; Accord :&lt;/b&gt; Création BROUILLON → Validation coopératives → PLANIFIEE (8083)&lt;br/&gt;&lt;b&gt;4. Ventilation :&lt;/b&gt; Répartition du coût total par coopérative (8086)&lt;br/&gt;&lt;b&gt;5. Exécution :&lt;/b&gt; Suivi livraison &amp; passages arrêts (8083 / 8094)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.5;align=left;verticalAlign=top;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="940" y="200" width="410" height="190" as="geometry" />
+        </mxCell>
+
+        <!-- Edges / Feign & Domain Links -->
+        <mxCell id="e_veh_chf" value="OpenFeign: GET /api/chauffeurs/{id}" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.8;strokeColor=#3D7A5E;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" source="veh" target="chf" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_ord_sim" value="Commandes &amp; Coordonnées" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;dashed=1;strokeWidth=1.8;strokeColor=#47708B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" source="ord" target="sim" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_sim_veh" value="OpenFeign: GET /api/vehicules/{id}&#xa;(Capacité &amp; Consommation)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.8;strokeColor=#B7852A;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" source="sim" target="veh" parent="1">
+          <mxGeometry x="-0.2" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="295" />
+              <mxPoint x="410" y="630" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_sim_trn" value="OpenFeign: POST /api/tournees + /arrets + /commandes&#xa;(propose / prépare)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#A66B2B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" source="sim" target="trn" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_trn_veh" value="OpenFeign: GET /api/vehicules/{id}&#xa;(Validation capacité)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.8;strokeColor=#A66B2B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" source="trn" target="veh" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="390" y="540" />
+              <mxPoint x="390" y="675" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_cost_trn" value="OpenFeign: GET /api/tournees/{id}&#xa;(ventile le coût)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#B85C38;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" source="cost" target="trn" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_trn_del" value="tournee_id / Exécution livraison" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;dashed=1;strokeWidth=1.8;strokeColor=#6F4B9B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" source="trn" target="del" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Footer -->
+        <mxCell id="footer" value="Légende : Trait plein = appel synchrone OpenFeign implémenté | Trait pointillé = référence externe / flux inter-domaines sans FK SQL interservices." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F7F9;strokeColor=#D8DFE6;fontSize=12;fontColor=#4A5568;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="860" width="1300" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
