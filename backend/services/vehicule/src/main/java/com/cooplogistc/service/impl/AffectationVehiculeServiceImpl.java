@@ -1,5 +1,8 @@
 package com.cooplogistc.service.impl;
 
+import com.cooplogistc.client.ChauffeurClient;
+import com.cooplogistc.client.dto.ChauffeurDTO;
+import com.cooplogistc.client.dto.DisponibiliteDTO;
 import com.cooplogistc.dto.AffectationVehiculeRequestDTO;
 import com.cooplogistc.dto.AffectationVehiculeResponseDTO;
 import com.cooplogistc.entity.AffectationVehicule;
@@ -14,6 +17,7 @@ import com.cooplogistc.repository.AffectationVehiculeRepository;
 import com.cooplogistc.repository.VehiculeRepository;
 import com.cooplogistc.service.AffectationVehiculeService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -22,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -30,6 +35,7 @@ public class AffectationVehiculeServiceImpl implements AffectationVehiculeServic
     private final AffectationVehiculeRepository affectationVehiculeRepository;
     private final VehiculeRepository vehiculeRepository;
     private final AffectationVehiculeMapper affectationVehiculeMapper;
+    private final ChauffeurClient chauffeurClient;
 
     @Override
     public AffectationVehiculeResponseDTO createAffectation(AffectationVehiculeRequestDTO requestDTO) {
@@ -48,6 +54,8 @@ public class AffectationVehiculeServiceImpl implements AffectationVehiculeServic
 
         validateOverlaps(requestDTO, null);
 
+        ChauffeurDTO chauffeur = validateChauffeur(requestDTO.getChauffeurId(), requestDTO.getDateDebut(), requestDTO.getDateFin());
+
         AffectationVehicule affectation = affectationVehiculeMapper.toEntity(requestDTO, vehicule);
 
         if (requestDTO.getStatut() == AffectationStatut.ACTIVE) {
@@ -56,7 +64,7 @@ public class AffectationVehiculeServiceImpl implements AffectationVehiculeServic
         }
 
         AffectationVehicule saved = affectationVehiculeRepository.save(affectation);
-        return affectationVehiculeMapper.toDTO(saved);
+        return affectationVehiculeMapper.toDTO(saved, chauffeur);
     }
 
     @Override
@@ -64,7 +72,18 @@ public class AffectationVehiculeServiceImpl implements AffectationVehiculeServic
     public AffectationVehiculeResponseDTO getAffectationById(Long id) {
         AffectationVehicule affectation = affectationVehiculeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Affectation introuvable avec l'ID : " + id));
-        return affectationVehiculeMapper.toDTO(affectation);
+
+        ChauffeurDTO chauffeur = null;
+        if (affectation.getChauffeurId() != null) {
+            try {
+                chauffeur = chauffeurClient.getChauffeurById(affectation.getChauffeurId());
+            } catch (Exception e) {
+                log.warn("Impossible de récupérer les détails du chauffeur {} depuis chauffeur-service: {}",
+                        affectation.getChauffeurId(), e.getMessage());
+            }
+        }
+
+        return affectationVehiculeMapper.toDTO(affectation, chauffeur);
     }
 
     @Override
@@ -111,6 +130,8 @@ public class AffectationVehiculeServiceImpl implements AffectationVehiculeServic
 
         validateOverlaps(requestDTO, id);
 
+        ChauffeurDTO chauffeur = validateChauffeur(requestDTO.getChauffeurId(), requestDTO.getDateDebut(), requestDTO.getDateFin());
+
         AffectationStatut oldStatut = existing.getStatut();
         affectationVehiculeMapper.updateEntityFromDTO(requestDTO, existing, vehicule);
 
@@ -128,7 +149,7 @@ public class AffectationVehiculeServiceImpl implements AffectationVehiculeServic
         }
 
         AffectationVehicule updated = affectationVehiculeRepository.save(existing);
-        return affectationVehiculeMapper.toDTO(updated);
+        return affectationVehiculeMapper.toDTO(updated, chauffeur);
     }
 
     @Override
@@ -147,6 +168,60 @@ public class AffectationVehiculeServiceImpl implements AffectationVehiculeServic
                 vehiculeRepository.save(vehicule);
             }
         }
+    }
+
+    private ChauffeurDTO validateChauffeur(Long chauffeurId, LocalDateTime dateDebut, LocalDateTime dateFin) {
+        if (chauffeurId == null) {
+            return null;
+        }
+
+        ChauffeurDTO chauffeur;
+        try {
+            chauffeur = chauffeurClient.getChauffeurById(chauffeurId);
+        } catch (ResourceNotFoundException e) {
+            throw e;
+        } catch (BusinessValidationException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Erreur lors de l'appel OpenFeign vers chauffeur-service pour l'ID {} : {}", chauffeurId, e.getMessage());
+            throw new BusinessValidationException("Impossible de vérifier le chauffeur : le service Chauffeur est temporairement indisponible.");
+        }
+
+        if (chauffeur == null) {
+            throw new ResourceNotFoundException("Chauffeur introuvable avec l'ID : " + chauffeurId);
+        }
+
+        if (chauffeur.getStatut() == null || !"ACTIF".equalsIgnoreCase(chauffeur.getStatut())) {
+            throw new BusinessValidationException(
+                    String.format("Impossible d'affecter le véhicule : le chauffeur '%s' n'est pas actif (statut: %s)",
+                            chauffeur.getNom() != null ? chauffeur.getNom() : chauffeurId,
+                            chauffeur.getStatut())
+            );
+        }
+
+        if (chauffeur.getDisponibilites() != null && !chauffeur.getDisponibilites().isEmpty()) {
+            for (DisponibiliteDTO dispo : chauffeur.getDisponibilites()) {
+                if ("INDISPONIBLE".equalsIgnoreCase(dispo.getStatut()) || "EN_CONGE".equalsIgnoreCase(dispo.getStatut())) {
+                    if (datesOverlap(dateDebut, dateFin, dispo.getDateDebut(), dispo.getDateFin())) {
+                        throw new BusinessValidationException(
+                                String.format("Le chauffeur '%s' n'est pas disponible sur la période demandée (période de %s du %s au %s)",
+                                        chauffeur.getNom(),
+                                        dispo.getStatut(),
+                                        dispo.getDateDebut(),
+                                        dispo.getDateFin() != null ? dispo.getDateFin() : "indéterminée")
+                        );
+                    }
+                }
+            }
+        }
+
+        return chauffeur;
+    }
+
+    private boolean datesOverlap(LocalDateTime start1, LocalDateTime end1, LocalDateTime start2, LocalDateTime end2) {
+        LocalDateTime actualEnd1 = end1 != null ? end1 : LocalDateTime.MAX;
+        LocalDateTime actualEnd2 = end2 != null ? end2 : LocalDateTime.MAX;
+        return !start1.isAfter(actualEnd2) && !actualEnd1.isBefore(start2);
     }
 
     private void validateDates(LocalDateTime dateDebut, LocalDateTime dateFin) {

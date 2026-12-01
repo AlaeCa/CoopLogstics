@@ -10,13 +10,14 @@
         <module name="discovery" />
         <module name="order-coop-service" />
       </profile>
-      <profile name="Annotation profile for Chauffeur" enabled="true">
+      <profile name="Annotation profile for tournee" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
+        <module name="tournee" />
         <module name="Chauffeur" />
         <module name="vehicule" />
       </profile>
@@ -28,6 +29,7 @@
       <module name="discovery" options="-parameters" />
       <module name="order-coop-service" options="-parameters" />
       <module name="server-config" options="-parameters" />
+      <module name="tournee" options="-parameters" />
       <module name="vehicule" options="-parameters" />
     </option>
   </component>

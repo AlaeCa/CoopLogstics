@@ -2,9 +2,11 @@
 <project version="4">
   <component name="Encoding">
     <file url="file://$PROJECT_DIR$/backend/services/Chauffeur/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/backend/services/chauffeur/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/backend/services/discovery/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/backend/services/order-coop-service/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/backend/services/server-config/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/backend/services/tournee/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/backend/services/vehicule/src/main/java" charset="UTF-8" />
   </component>
 </project>

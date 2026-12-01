@@ -9,6 +9,8 @@
         <option value="$PROJECT_DIR$/backend/services/order-coop-service/pom.xml" />
         <option value="$PROJECT_DIR$/backend/services/vehicule/pom.xml" />
         <option value="$PROJECT_DIR$/backend/services/Chauffeur/pom.xml" />
+        <option value="$PROJECT_DIR$/backend/services/chauffeur/pom.xml" />
+        <option value="$PROJECT_DIR$/backend/services/tournee/pom.xml" />
       </list>
     </option>
   </component>
