@@ -11,6 +11,8 @@
         <option value="$PROJECT_DIR$/backend/services/Chauffeur/pom.xml" />
         <option value="$PROJECT_DIR$/backend/services/chauffeur/pom.xml" />
         <option value="$PROJECT_DIR$/backend/services/tournee/pom.xml" />
+        <option value="$PROJECT_DIR$/backend/services/simulation/pom.xml" />
+        <option value="$PROJECT_DIR$/backend/services/cost-allocation/pom.xml" />
       </list>
     </option>
   </component>
