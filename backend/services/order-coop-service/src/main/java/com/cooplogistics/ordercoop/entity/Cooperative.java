@@ -11,10 +11,10 @@ public class Cooperative {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "nom", length = 150)
+    @Column(name = "nom", length = 150, nullable = false)
     private String nom;
 
-    @Column(name = "ice", length = 30, unique = true)
+    @Column(name = "ice", length = 30, unique = true, nullable = false)
     private String ice;
 
     @Column(name = "adresse_siege", columnDefinition = "TEXT")
@@ -26,7 +26,7 @@ public class Cooperative {
     @Column(name = "telephone", length = 30)
     private String telephone;
 
-    @Column(name = "statut", length = 30)
+    @Column(name = "statut", length = 30, nullable = false)
     private String statut;
 
     public Cooperative() {
@@ -88,5 +88,4 @@ public class Cooperative {
         this.statut = statut;
     }
 
-    // Générer les getters et setters avec IntelliJ
 }

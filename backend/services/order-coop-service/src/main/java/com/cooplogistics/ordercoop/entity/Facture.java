@@ -13,24 +13,24 @@ public class Facture {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cooperative_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "cooperative_id", nullable = false)
     private Cooperative cooperative;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "commande_id", unique = true)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "commande_id", unique = true, nullable = false)
     private Commande commande;
 
-    @Column(name = "numero", length = 80, unique = true)
+    @Column(name = "numero", length = 80, unique = true, nullable = false)
     private String numero;
 
-    @Column(name = "date_emission")
+    @Column(name = "date_emission", nullable = false)
     private LocalDate dateEmission;
 
-    @Column(name = "montant_total", precision = 12, scale = 2)
+    @Column(name = "montant_total", precision = 12, scale = 2, nullable = false)
     private BigDecimal montantTotal;
 
-    @Column(name = "statut_paiement", length = 30)
+    @Column(name = "statut_paiement", length = 30, nullable = false)
     private String statutPaiement;
 
     public Facture() {
@@ -92,5 +92,4 @@ public class Facture {
         this.cooperative = cooperative;
     }
 
-    // Générer les getters et setters
 }

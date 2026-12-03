@@ -12,27 +12,27 @@ public class Colis {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "commande_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "commande_id", nullable = false)
     private Commande commande;
 
-    @Column(name = "code_suivi", length = 80, unique = true)
+    @Column(name = "code_suivi", length = 80, unique = true, nullable = false)
     private String codeSuivi;
 
-    @Column(name = "designation", length = 255)
+    @Column(name = "designation", length = 255, nullable = false)
     private String designation;
 
-    @Column(name = "poids", precision = 12, scale = 3)
+    @Column(name = "poids", precision = 12, scale = 3, nullable = false)
     private BigDecimal poids;
 
-    @Column(name = "volume", precision = 12, scale = 3)
+    @Column(name = "volume", precision = 12, scale = 3, nullable = false)
     private BigDecimal volume;
 
-    @Column(name = "fragile")
-    private Boolean fragile;
+    @Column(name = "fragile", nullable = false)
+    private Boolean fragile = false;
 
-    @Column(name = "perissable")
-    private Boolean perissable;
+    @Column(name = "perissable", nullable = false)
+    private Boolean perissable = false;
 
     @Column(name = "type_produit", length = 100)
     private String typeProduit;
@@ -111,5 +111,5 @@ public class Colis {
     public void setCommande(Commande commande) {
         this.commande = commande;
     }
-// Générer les getters et setters
+
 }

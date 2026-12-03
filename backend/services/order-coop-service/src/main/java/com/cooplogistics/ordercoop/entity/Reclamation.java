@@ -12,21 +12,28 @@ public class Reclamation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "commande_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "commande_id", nullable = false)
     private Commande commande;
 
-    @Column(name = "type", length = 50)
+    @Column(name = "type", length = 50, nullable = false)
     private String type;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", columnDefinition = "TEXT", nullable = false)
     private String description;
 
-    @Column(name = "statut", length = 30)
+    @Column(name = "statut", length = 30, nullable = false)
     private String statut;
 
-    @Column(name = "date_creation")
+    @Column(name = "date_creation", nullable = false)
     private LocalDateTime dateCreation;
+
+    @PrePersist
+    private void initializeCreationDate() {
+        if (dateCreation == null) {
+            dateCreation = LocalDateTime.now();
+        }
+    }
 
     public Reclamation() {
     }
@@ -79,5 +86,4 @@ public class Reclamation {
         this.commande = commande;
     }
 
-    // Getters et setters à générer
 }

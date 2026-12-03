@@ -1,0 +1,230 @@
+package com.cooplogistics.ordercoop;
+
+import com.cooplogistics.ordercoop.service.ReferenceGenerator;
+import com.cooplogistics.ordercoop.config.CooperativeAccessPolicy;
+import com.cooplogistics.ordercoop.exception.ApiException;
+import org.springframework.http.HttpStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.net.URI;
+import java.net.http.*;
+import java.time.Duration;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles({"test", "local-demo"})
+@Testcontainers
+class OrderCoopApiTests {
+    @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.7")
+            .withDatabaseName("order_coop_api_test").withUsername("test").withPassword("ephemeral-test-only");
+    @DynamicPropertySource static void database(DynamicPropertyRegistry p) {
+        p.add("spring.datasource.url",POSTGRES::getJdbcUrl);
+        p.add("spring.datasource.username",POSTGRES::getUsername);
+        p.add("spring.datasource.password",POSTGRES::getPassword);
+    }
+    @LocalServerPort int port;
+    @Autowired JdbcTemplate jdbc;
+    @MockitoSpyBean ReferenceGenerator references;
+    @MockitoSpyBean CooperativeAccessPolicy access;
+    final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    final JsonMapper json=JsonMapper.builder().build();
+    long cooperativeId;
+    long adresseId;
+    String ice;
+
+    record Result(int status, JsonNode body, String raw, String location, String contentType) {}
+    Result request(String method, String path, String body) throws Exception {
+        var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(30));
+        builder.header("Content-Type","application/json");
+        builder.method(method,body==null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        var response=http.send(builder.build(),HttpResponse.BodyHandlers.ofString());
+        String contentType=response.headers().firstValue("content-type").orElse("");
+        JsonNode parsed=contentType.contains("json") ? json.readTree(response.body()) : null;
+        return new Result(response.statusCode(),parsed,response.body(),response.headers().firstValue("location").orElse(""),contentType);
+    }
+    @BeforeEach void fixture() throws Exception {
+        ice="DEMO-"+UUID.randomUUID().toString().substring(0,20);
+        Result coop=request("POST","/api/cooperatives",cooperativeBody(ice));
+        assertThat(coop.status()).isEqualTo(201);
+        cooperativeId=coop.body().get("id").asLong();
+        Result address=request("POST","/api/adresses", """
+                {"libelle":"DEMO depot", "ville":"Rabat", "latitude":34.020882, "longitude":-6.841650}
+                """);
+        assertThat(address.status()).isEqualTo(201);
+        adresseId=address.body().get("id").asLong();
+    }
+    String cooperativeBody(String identity) {
+        return "{\"nom\":\"DEMO cooperative\",\"ice\":\""+identity+"\",\"statut\":\"DEMO\"}";
+    }
+    String order(long coop, String parcels) {
+        return "{\"cooperativeId\":"+coop+",\"adresseOrigineId\":"+adresseId+
+                ",\"adresseDestinationId\":"+adresseId+",\"colis\":"+parcels+"}";
+    }
+    String parcels() { return """
+            [{"designation":"DEMO colis 1","poids":1.125,"volume":0.100},
+             {"designation":"DEMO colis 2","poids":2.250,"volume":0.025,"fragile":true}]
+            """; }
+    Result create() throws Exception { return request("POST","/api/commandes",order(cooperativeId,parcels())); }
+    long count(String table) { return jdbc.queryForObject("select count(*) from "+table,Long.class); }
+
+    @Test void createsDetailsAndExactServerTotals() throws Exception {
+        Result result=create();
+        assertThat(result.status()).as(result.raw()).isEqualTo(201);
+        assertThat(result.body().get("poidsTotal").decimalValue()).isEqualByComparingTo("3.375");
+        assertThat(result.body().get("volumeTotal").decimalValue()).isEqualByComparingTo("0.125");
+        assertThat(result.body().get("statut").asText()).isEqualTo("EN_ATTENTE");
+        assertThat(result.body().get("colis").size()).isEqualTo(2);
+        assertThat(result.body().get("reference").asText()).startsWith("CMD-");
+        assertThat(result.body().get("colis").get(0).get("codeSuivi").asText()).startsWith("COL-");
+        Result detail=request("GET",result.location(),null);
+        assertThat(detail.status()).isEqualTo(200);
+        assertThat(detail.body().get("colis").size()).isEqualTo(2);
+        assertThat(detail.body().get("adresseOrigine").get("id").asLong()).isEqualTo(adresseId);
+    }
+    @Test void generatesDistinctReferencesAndTrackingCodes() throws Exception {
+        Result one=create(), two=create();
+        assertThat(one.status()).isEqualTo(201); assertThat(two.status()).isEqualTo(201);
+        assertThat(one.body().get("reference")).isNotEqualTo(two.body().get("reference"));
+        assertThat(one.body().get("colis").get(0).get("codeSuivi")).isNotEqualTo(one.body().get("colis").get(1).get("codeSuivi"));
+        assertThat(one.body().get("colis").get(0).get("codeSuivi")).isNotEqualTo(two.body().get("colis").get(0).get("codeSuivi"));
+    }
+    @ParameterizedTest @ValueSource(strings={"[]", "null", "[null]",
+            "[{\"designation\":\"bad\",\"poids\":0,\"volume\":0}]",
+            "[{\"designation\":\"bad\",\"poids\":1.1234,\"volume\":0}]",
+            "[{\"designation\":\"\",\"poids\":1,\"volume\":0}]"})
+    void invalidParcelsLeaveNoWrites(String body) throws Exception {
+        long orders=count("commande"), packages=count("colis");
+        Result result=request("POST","/api/commandes",order(cooperativeId,body));
+        assertThat(result.status()).isEqualTo(400);
+        assertThat(result.contentType()).contains("application/problem+json");
+        assertThat(count("commande")).isEqualTo(orders);
+        assertThat(count("colis")).isEqualTo(packages);
+    }
+    @Test void databaseFailureAfterOrderInsertRollsBackOrderAndFirstParcel() throws Exception {
+        String duplicate="DEMO-DUP-"+UUID.randomUUID();
+        doReturn(duplicate).when(references).colis();
+        long orders=count("commande"), packages=count("colis");
+        Result result=create(); // Second parcel violates UNIQUE after the first insert.
+        assertThat(result.status()).isEqualTo(409);
+        assertThat(count("commande")).isEqualTo(orders);
+        assertThat(count("colis")).isEqualTo(packages);
+        assertThat(result.raw()).doesNotContain("SQLException","insert into","stackTrace",duplicate);
+    }
+    @Test void missingCooperativeReturns404() throws Exception {
+        long before=count("commande");
+        assertThat(request("POST","/api/commandes",order(Long.MAX_VALUE,parcels())).status()).isEqualTo(404);
+        assertThat(count("commande")).isEqualTo(before);
+    }
+    @Test void filtersPaginationAndDetailsByCooperative() throws Exception {
+        Result first=create(); create();
+        Result other=request("POST","/api/cooperatives",cooperativeBody("DEMO-"+UUID.randomUUID().toString().substring(0,20)));
+        long otherId=other.body().get("id").asLong();
+        assertThat(request("POST","/api/commandes",order(otherId,parcels())).status()).isEqualTo(201);
+        Result page=request("GET","/api/commandes?cooperativeId="+cooperativeId+"&size=1&page=0",null);
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.body().get("totalElements").asLong()).isEqualTo(2);
+        assertThat(page.body().get("content").size()).isEqualTo(1);
+        assertThat(page.body().get("content").get(0).get("cooperativeId").asLong()).isEqualTo(cooperativeId);
+        long id=first.body().get("id").asLong();
+        assertThat(request("GET","/api/commandes/"+id+"?cooperativeId="+otherId,null).status()).isEqualTo(404);
+        assertThat(request("PATCH","/api/commandes/"+id+"/statut?cooperativeId="+otherId,"{\"statut\":\"ANNULEE\"}").status()).isEqualTo(404);
+        assertThat(request("GET","/api/commandes?cooperativeId="+cooperativeId+"&statut=LIVREE",null).body().get("totalElements").asLong()).isZero();
+    }
+    @Test void acceptsAllowedTransitionsRejectsSkippedAndTerminalTransitions() throws Exception {
+        Result created=create(); String path="/api/commandes/"+created.body().get("id").asLong()+"/statut?cooperativeId="+cooperativeId;
+        assertThat(request("PATCH",path,"{\"statut\":\"LIVREE\"}").status()).isEqualTo(409);
+        assertThat(request("PATCH",path,"{\"statut\":\"EN_COURS\"}").status()).isEqualTo(200);
+        assertThat(request("PATCH",path,"{\"statut\":\"EN_COURS\"}").status()).isEqualTo(200);
+        assertThat(request("PATCH",path,"{\"statut\":\"LIVREE\"}").status()).isEqualTo(200);
+        assertThat(request("PATCH",path,"{\"statut\":\"ANNULEE\"}").status()).isEqualTo(409);
+        assertThat(request("PATCH",path,"{\"statut\":\"UNKNOWN\"}").status()).isEqualTo(400);
+    }
+    @Test void exportsExactSimulationContract() throws Exception {
+        Result created=create();
+        Result result=request("GET","/api/commandes/"+created.body().get("id").asLong()+"/simulation?cooperativeId="+cooperativeId,null);
+        assertThat(result.status()).isEqualTo(200);
+        assertThat(result.body().get("commandeId")).isEqualTo(created.body().get("id"));
+        assertThat(result.body().get("poidsCharge").decimalValue()).isEqualByComparingTo("3.375");
+        assertThat(result.body().get("origineLatitude").decimalValue()).isEqualByComparingTo("34.020882");
+        assertThat(result.body().get("destinationLongitude").decimalValue()).isEqualByComparingTo("-6.841650");
+    }
+    @Test void rejectsDuplicateIceAndSupportsCooperativeUpdate() throws Exception {
+        assertThat(request("POST","/api/cooperatives",cooperativeBody(ice)).status()).isEqualTo(409);
+        Result updated=request("PUT","/api/cooperatives/"+cooperativeId,cooperativeBody(ice).replace("DEMO cooperative","DEMO modifiee"));
+        assertThat(updated.status()).isEqualTo(200);
+        assertThat(request("GET","/api/cooperatives/"+cooperativeId,null).body().get("nom").asText()).isEqualTo("DEMO modifiee");
+        assertThat(request("GET","/api/cooperatives?size=1",null).body().get("content").size()).isEqualTo(1);
+    }
+    @Test void invalidCoordinatesAndPaginationReturn400() throws Exception {
+        assertThat(request("POST","/api/adresses","{\"libelle\":\"DEMO\",\"ville\":\"Rabat\",\"latitude\":91,\"longitude\":0}").status()).isEqualTo(400);
+        assertThat(request("POST","/api/adresses","{\"libelle\":\"DEMO\",\"ville\":\"Rabat\",\"latitude\":34}").status()).isEqualTo(400);
+        assertThat(request("GET","/api/commandes?cooperativeId="+cooperativeId+"&size=101",null).status()).isEqualTo(400);
+        assertThat(request("GET","/api/commandes?cooperativeId="+cooperativeId+"&page=-1",null).status()).isEqualTo(400);
+        assertThat(request("GET","/api/commandes",null).status()).isEqualTo(400);
+        assertThat(request("POST","/api/commandes","{bad-json").status()).isEqualTo(400);
+    }
+    @Test void hidesUnexpectedExceptionDetails() throws Exception {
+        doThrow(new IllegalStateException("SECRET-sentinel-do-not-expose")).when(references).commande();
+        Result result=create();
+        assertThat(result.status()).isEqualTo(500);
+        assertThat(result.body().get("incidentId").asText()).isNotBlank();
+        assertThat(result.raw()).doesNotContain("SECRET","IllegalStateException","stackTrace");
+    }
+    @Test void rejectsClientOwnedTotalsAndReferences() throws Exception {
+        String body=order(cooperativeId,parcels());
+        body=body.substring(0,body.length()-1)+",\"poidsTotal\":999,\"reference\":\"CLIENT\"}";
+        long before=count("commande");
+        assertThat(request("POST","/api/commandes",body).status()).isEqualTo(400);
+        assertThat(count("commande")).isEqualTo(before);
+    }
+    @Test void validThenInvalidParcelLeavesNoPartialOrder() throws Exception {
+        long before=count("commande"), packages=count("colis");
+        String items="[{\"designation\":\"valid\",\"poids\":1,\"volume\":0},{\"designation\":\"invalid\",\"poids\":-1,\"volume\":0}]";
+        assertThat(request("POST","/api/commandes",order(cooperativeId,items)).status()).isEqualTo(400);
+        assertThat(count("commande")).isEqualTo(before);
+        assertThat(count("colis")).isEqualTo(packages);
+    }
+    @Test void centralAccessPolicyCanDenyHttpRequestsIndependentlyOfClientId() throws Exception {
+        doThrow(new ApiException(HttpStatus.FORBIDDEN,"Access denied")).when(access).requireCooperative(cooperativeId);
+        assertThat(create().status()).isEqualTo(403);
+        assertThat(request("GET","/api/commandes?cooperativeId="+cooperativeId,null).status()).isEqualTo(403);
+    }
+    @Test void missingAddressAndUnavailableCoordinatesAreReported() throws Exception {
+        String body=order(cooperativeId,parcels()).replace("\"adresseDestinationId\":"+adresseId,"\"adresseDestinationId\":"+Long.MAX_VALUE);
+        assertThat(request("POST","/api/commandes",body).status()).isEqualTo(404);
+        Result noGps=request("POST","/api/adresses","{\"libelle\":\"DEMO sans GPS\",\"ville\":\"Rabat\"}");
+        long original=adresseId;
+        adresseId=noGps.body().get("id").asLong();
+        Result created=create();
+        assertThat(created.status()).isEqualTo(201);
+        assertThat(request("GET","/api/commandes/"+created.body().get("id").asLong()+"/simulation?cooperativeId="+cooperativeId,null).status()).isEqualTo(409);
+        adresseId=original;
+    }
+    @Test void actuatorOpenApiAndSwaggerWorkOverHttp() throws Exception {
+        assertThat(request("GET","/actuator/health",null).body().get("status").asText()).isEqualTo("UP");
+        Result api=request("GET","/v3/api-docs",null);
+        assertThat(api.status()).isEqualTo(200);
+        assertThat(api.body().get("paths").has("/api/commandes")).isTrue();
+        assertThat(api.body().get("components").get("schemas").has("CommandeRequest")).isTrue();
+        assertThat(request("GET","/swagger-ui/index.html",null).status()).isEqualTo(200);
+    }
+}

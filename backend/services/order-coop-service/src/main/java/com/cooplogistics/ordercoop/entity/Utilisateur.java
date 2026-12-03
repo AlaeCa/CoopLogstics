@@ -12,30 +12,37 @@ public class Utilisateur {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "keycloak_id", length = 100, unique = true)
+    @Column(name = "keycloak_id", length = 100, unique = true, nullable = false)
     private String keycloakId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cooperative_id")
     private Cooperative cooperative;
 
-    @Column(name = "nom", length = 100)
+    @Column(name = "nom", length = 100, nullable = false)
     private String nom;
 
     @Column(name = "prenom", length = 100)
     private String prenom;
 
-    @Column(name = "email", length = 255)
+    @Column(name = "email", length = 255, nullable = false)
     private String email;
 
-    @Column(name = "role", length = 40)
+    @Column(name = "role", length = 40, nullable = false)
     private String role;
 
-    @Column(name = "actif")
-    private Boolean actif;
+    @Column(name = "actif", nullable = false)
+    private Boolean actif = true;
 
-    @Column(name = "date_creation")
+    @Column(name = "date_creation", nullable = false)
     private LocalDateTime dateCreation;
+
+    @PrePersist
+    private void initializeCreationDate() {
+        if (dateCreation == null) {
+            dateCreation = LocalDateTime.now();
+        }
+    }
 
     public Utilisateur() {
     }
@@ -111,5 +118,5 @@ public class Utilisateur {
     public void setKeycloakId(String keycloakId) {
         this.keycloakId = keycloakId;
     }
-// Générer les getters et setters
+
 }

@@ -1,0 +1,8 @@
+# Opt-in: shared configuration still advertises the legacy database.
+# Override it with SPRING_DATASOURCE_URL/USERNAME/PASSWORD environment variables.
+spring:
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      enabled: true
