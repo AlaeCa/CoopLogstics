@@ -12,7 +12,7 @@ public class Utilisateur {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "keycloak_id", length = 100, unique = true, nullable = false)
+    @Column(name = "keycloak_id", length = 100, unique = true, nullable = false, updatable = false)
     private String keycloakId;
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -10,3 +10,12 @@ spring:
     enabled: true
     clean-disabled: true
     baseline-on-migrate: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/cooplogistics
+          jwk-set-uri: http://localhost:8180/realms/cooplogistics/protocol/openid-connect/certs
+order-coop:
+  security:
+    audience: order-coop-api

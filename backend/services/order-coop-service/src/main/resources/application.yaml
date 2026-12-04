@@ -23,6 +23,12 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/cooplogistics}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/cooplogistics/protocol/openid-connect/certs}
 logging:
   level:
     org.flywaydb: INFO
@@ -32,3 +38,14 @@ server:
     include-message: never
     include-stacktrace: never
   port: ${PORT:8084}
+
+order-coop:
+  security:
+    audience: ${ORDER_COOP_JWT_AUDIENCE:order-coop-api}
+    cors:
+      allowed-origins: ${ORDER_COOP_CORS_ORIGINS:}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

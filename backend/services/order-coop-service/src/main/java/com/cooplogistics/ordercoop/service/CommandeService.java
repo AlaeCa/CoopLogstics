@@ -1,5 +1,5 @@
 package com.cooplogistics.ordercoop.service;
-import com.cooplogistics.ordercoop.config.CooperativeAccessPolicy;
+import com.cooplogistics.ordercoop.security.CooperativeAuthorizationService;
 import com.cooplogistics.ordercoop.dto.*;
 import com.cooplogistics.ordercoop.entity.*;
 import com.cooplogistics.ordercoop.exception.ApiException;
@@ -22,19 +22,19 @@ public class CommandeService {
     private final AdresseRepository adresses;
     private final ColisRepository colis;
     private final OrderCoopMapper mapper;
-    private final CooperativeAccessPolicy access;
+    private final CooperativeAuthorizationService access;
     private final ReferenceGenerator references;
     private final CommandeStatusPolicy statuses;
     public CommandeService(CommandeRepository commandes, CooperativeRepository cooperatives,
             AdresseRepository adresses, ColisRepository colis, OrderCoopMapper mapper,
-            CooperativeAccessPolicy access, ReferenceGenerator references, CommandeStatusPolicy statuses) {
+            CooperativeAuthorizationService access, ReferenceGenerator references, CommandeStatusPolicy statuses) {
         this.commandes=commandes; this.cooperatives=cooperatives; this.adresses=adresses; this.colis=colis;
         this.mapper=mapper; this.access=access; this.references=references; this.statuses=statuses;
     }
     @Transactional
     public CommandeResponse create(@NotNull @Valid CommandeRequest request) {
-        access.requireCooperative(request.cooperativeId());
-        Cooperative cooperative = cooperatives.findById(request.cooperativeId()).orElseThrow(() -> ApiException.notFound("Cooperative"));
+        Long cooperativeAutorisee = access.requireCooperative(request.cooperativeId());
+        Cooperative cooperative = cooperatives.findById(cooperativeAutorisee).orElseThrow(() -> ApiException.notFound("Cooperative"));
         Adresse origine = adresses.findById(request.adresseOrigineId()).orElseThrow(() -> ApiException.notFound("Adresse origine"));
         Adresse destination = adresses.findById(request.adresseDestinationId()).orElseThrow(() -> ApiException.notFound("Adresse destination"));
         BigDecimal poids = request.colis().stream().map(ColisRequest::poids).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -51,19 +51,19 @@ public class CommandeService {
         return mapper.detail(value, parcels);
     }
     public PageResponse<CommandeSummary> list(Long cooperativeId, CommandeStatut statut, Pageable pageable) {
-        access.requireCooperative(cooperativeId);
+        cooperativeId = access.requireCooperative(cooperativeId);
         requireCooperative(cooperativeId);
         return PageResponse.from((statut==null ? commandes.findByCooperative_Id(cooperativeId, pageable)
                 : commandes.findByCooperative_IdAndStatut(cooperativeId, statut.name(), pageable)).map(mapper::summary));
     }
     public CommandeResponse get(Long id, Long cooperativeId) {
-        access.requireCooperative(cooperativeId);
+        cooperativeId = access.requireCooperative(cooperativeId);
         Commande value = detail(id, cooperativeId);
         return mapper.detail(value, colis.findByCommande_IdAndCommande_Cooperative_IdOrderByIdAsc(id, cooperativeId));
     }
     @Transactional
     public CommandeSummary changeStatus(Long id, Long cooperativeId, @NotNull @Valid StatutRequest request) {
-        access.requireCooperative(cooperativeId);
+        cooperativeId = access.requireCooperative(cooperativeId);
         // Serializes transitions without changing V1 or adding a version column.
         Commande value = commandes.findForStatusUpdate(id, cooperativeId).orElseThrow(() -> ApiException.notFound("Commande"));
         statuses.verify(value.getStatut(), request.statut());
@@ -71,7 +71,7 @@ public class CommandeService {
         return mapper.summary(commandes.saveAndFlush(value));
     }
     public SimulationCommandeResponse simulation(Long id, Long cooperativeId) {
-        access.requireCooperative(cooperativeId);
+        cooperativeId = access.requireCooperative(cooperativeId);
         Commande value = detail(id, cooperativeId);
         Adresse from=value.getAdresseOrigine(), to=value.getAdresseDestination();
         if (from.getLatitude()==null || from.getLongitude()==null || to.getLatitude()==null || to.getLongitude()==null)

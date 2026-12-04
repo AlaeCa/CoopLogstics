@@ -1,9 +1,10 @@
-# Order & Coop ? persistance et API m?tier
+# Order & Coop — persistance, API et sécurité
 
-Ce service utilise Java 21, Spring Boot 4.1.2 et PostgreSQL 17. La phase 2 ajoute
-les API coop?ratives, adresses et commandes. La s?curit? JWT reste une phase suivante.
-Les API m?tier sont ferm?es par d?faut (403). Le profil explicite `local-demo`
-permet une d?monstration locale uniquement, sans authentification.
+Ce service utilise Java 21, Spring Boot 4.1.2 et PostgreSQL 17. La phase 2 a ajouté
+les API coopératives, adresses et commandes. La phase 3 protège les API avec
+OAuth2 Resource Server, JWT Keycloak et une résolution de coopérative depuis PostgreSQL.
+Le profil `local-demo` est interdit; aucune route métier n'est disponible sans
+bearer token valide.
 
 ## Compilation et tests
 
@@ -143,7 +144,69 @@ D?cisions du mod?le restant ? valider :
 Aucun de ces points n'a ?t? contourn? par une modification de V1.
 
 
-## Phase 2 ? contrat REST
+## Phase 3 — sécurité Keycloak
+
+Les API sont protégées par OAuth2 Resource Server et JWT. Le profil `local-demo`
+est interdit; les appels sans bearer token valide reçoivent 401. Aucun secret ou
+mot de passe n'est stocké dans Git.
+
+La configuration commune consultée sur `origin/main` ne fournit pas de realm
+réutilisable. Le Keycloak local est épinglé à `quay.io/keycloak/keycloak:26.4.7`
+et lié à `127.0.0.1:8180`. `scripts/start-keycloak.ps1` importe le realm
+`cooplogistics`; les mots de passe générés restent sous `.local/` avec DPAPI.
+Le realm définit le frontend public Authorization Code + PKCE S256, l'audience
+`order-coop-api` et le client technique confidentiel pour Client Credentials.
+La base doit lier chaque `sub` à une ligne `utilisateur.keycloak_id` active;
+aucun rattachement coopératif n'est supposé par le token.
+
+Le Resource Server valide signature JWK, issuer, dates et audience. Il est
+stateless. CSRF est désactivé car l'API accepte les bearer tokens en en-tête et
+n'utilise aucun cookie. CORS n'autorise aucune origine par défaut; la liste
+`ORDER_COOP_CORS_ORIGINS` doit être explicitement configurée, sans credentials.
+Seul `/actuator/health` est public; Swagger/OpenAPI exige un bearer token et
+les autres routes Actuator sont bloquées. Toute route inconnue est refusée.
+
+Matrice minimale proposée faute de matrice RBAC commune :
+
+| Rôle | Permissions |
+|---|---|
+| `MEMBRE_COOP` | Créer/lire les commandes de sa coopérative, lire colis et export Simulation associé |
+| `ADMIN_COOP` | Permissions membre, administrer sa coopérative, utiliser les endpoints d'adresses partagées |
+| `PLATEFORME_ADMIN` | Administration globale des coopératives, commandes et adresses |
+| `SERVICE_TECHNIQUE` | Appels serveur-à-serveur limités par identifiant coopératif |
+
+V1 ne rattache pas les adresses à une coopérative. Par décision validée, seuls
+les rôles administrateur et service technique utilisent les endpoints d'adresse
+généraux; les membres utilisent les adresses de leurs commandes. Les ressources
+hors coopérative répondent 404. Les permissions exactes du client technique et
+les transitions de statut restent à confirmer par le métier avant production.
+
+Pour démarrer Keycloak localement, lancer `.\scripts\start-keycloak.ps1` depuis
+ce dossier. Direct Access Grants/password grant est désactivé pour les clients
+frontend et technique. Le script utilise le compte bootstrap `admin-cli`
+uniquement pour provisionner le rôle SERVICE_TECHNIQUE dans le realm local; ce
+n'est pas un parcours de connexion utilisateur. Utiliser PKCE pour les comptes
+frontend et Client Credentials pour le client serveur. Ne jamais copier les
+secrets générés ou les tokens dans le dépôt ou dans un rapport.
+
+Le test HTTP local avec le client technique a validé un JWT réellement émis par
+Keycloak : audience `order-coop-api`, rôle `SERVICE_TECHNIQUE`, lectures limitées
+à la coopérative rattachée au `sub` en base (200); appel sans token (401). Le
+conteneur de démonstration PostgreSQL n'utilisait aucune base/volume existant.
+Dans cette base éphémère, les deux comptes `demo-coop-a` et `demo-coop-b` ont
+été liés à deux `cooperative_id` distincts; l'identité de service est liée à une
+seule coopérative.
+La configuration PKCE du client frontend est importée; le parcours navigateur
+n'a pas fait partie de cette vérification HTTP.
+
+Dernier résultat `mvn verify` : 74 tests exécutés, 0 échec, 0 erreur, puis échec
+du goal `spring-boot:repackage` car Windows ne pouvait pas renommer le JAR dans
+`target/` (fichier utilisé par un autre processus). `mvn clean verify` a confirmé
+le verrou au goal `clean` avant de lancer les tests. Aucun processus ni fichier
+verrouillé n'a été arrêté/supprimé. Libérer le handle local, puis relancer
+`.\mvnw.cmd -B -ntp verify`.
+
+## Phase 2 — contrat REST
 
 ### Architecture
 
@@ -165,17 +228,12 @@ n'incluent pas les collections, pour pr?server la pagination.
 Apr?s d?marrage de la base d?di?e et d?finition du mot de passe :
 
 ```powershell
-$env:SPRING_PROFILES_ACTIVE = 'local-demo'
 .\mvnw.cmd spring-boot:run
 ```
 
-L'application est li?e ? `127.0.0.1:8084`. En mode d?monstration, une adresse
-serveur non loopback fait ?chouer le d?marrage. Ne pas publier le port via proxy,
-tunnel ou conteneur. `local-demo` n'est ni un m?canisme d'identit? ni du RBAC.
-`CooperativeAccessPolicy` refuse par d?faut les acc?s m?tier et centralise les
-points o? la phase 3 contr?lera les droits r?els. Un `cooperativeId` client n'est
-jamais interpr?t? comme une identit? authentifi?e. Le mode d?monstration permet
-explicitement ? l'op?rateur local d'acc?der ? toutes les coop?ratives.
+L'application écoute sur `127.0.0.1:8084` et exige un token du realm Keycloak
+configuré. Un `cooperativeId` fourni par le client n'est jamais une preuve
+d'appartenance.
 
 - Sant? : `http://127.0.0.1:8084/actuator/health`
 - Swagger UI : `http://127.0.0.1:8084/swagger-ui/index.html`

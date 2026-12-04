@@ -1,5 +1,5 @@
 package com.cooplogistics.ordercoop;
-import com.cooplogistics.ordercoop.config.CooperativeAccessPolicy;
+import com.cooplogistics.ordercoop.security.CooperativeAuthorizationService;
 import com.cooplogistics.ordercoop.dto.*;
 import com.cooplogistics.ordercoop.entity.*;
 import com.cooplogistics.ordercoop.exception.ApiException;
@@ -23,13 +23,13 @@ class CommandeServiceTests {
     CooperativeRepository cooperatives;
     AdresseRepository adresses;
     ColisRepository colis;
-    CooperativeAccessPolicy access;
+    CooperativeAuthorizationService access;
     ReferenceGenerator references;
     CommandeService service;
     @BeforeEach void setup() {
         commandes=mock(CommandeRepository.class); cooperatives=mock(CooperativeRepository.class);
         adresses=mock(AdresseRepository.class); colis=mock(ColisRepository.class);
-        access=mock(CooperativeAccessPolicy.class); references=mock(ReferenceGenerator.class);
+        access=mock(CooperativeAuthorizationService.class); when(access.requireCooperative(any())).thenAnswer(i -> i.getArgument(0)); references=mock(ReferenceGenerator.class);
         service=new CommandeService(commandes,cooperatives,adresses,colis,new OrderCoopMapper(),access,references,new CommandeStatusPolicy());
     }
     ColisRequest parcel(String weight, String volume) {
@@ -88,11 +88,5 @@ class CommandeServiceTests {
         CommandeStatusPolicy policy=new CommandeStatusPolicy();
         if (allowed) assertThatCode(() -> policy.verify(current,target)).doesNotThrowAnyException();
         else assertThatThrownBy(() -> policy.verify(current,target)).isInstanceOf(ApiException.class);
-    }
-    @Test void defaultPolicyNeverTreatsRequestedCooperativeIdAsAuthorization() {
-        CooperativeAccessPolicy policy=new CooperativeAccessPolicy(false,"127.0.0.1");
-        assertThatThrownBy(() -> policy.requireCooperative(1L)).isInstanceOf(ApiException.class);
-        assertThatThrownBy(policy::requireAdministration).isInstanceOf(ApiException.class);
-        assertThatThrownBy(() -> new CooperativeAccessPolicy(true,"0.0.0.0")).isInstanceOf(IllegalStateException.class);
     }
 }

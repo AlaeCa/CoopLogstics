@@ -1,5 +1,5 @@
 package com.cooplogistics.ordercoop.service;
-import com.cooplogistics.ordercoop.config.CooperativeAccessPolicy;
+import com.cooplogistics.ordercoop.security.CooperativeAuthorizationService;
 import com.cooplogistics.ordercoop.dto.*;
 import com.cooplogistics.ordercoop.exception.ApiException;
 import com.cooplogistics.ordercoop.mapper.OrderCoopMapper;
@@ -15,23 +15,23 @@ import org.springframework.validation.annotation.Validated;
 public class AdresseService {
     private final AdresseRepository repository;
     private final OrderCoopMapper mapper;
-    private final CooperativeAccessPolicy access;
-    public AdresseService(AdresseRepository repository, OrderCoopMapper mapper, CooperativeAccessPolicy access) {
+    private final CooperativeAuthorizationService access;
+    public AdresseService(AdresseRepository repository, OrderCoopMapper mapper, CooperativeAuthorizationService access) {
         this.repository=repository; this.mapper=mapper; this.access=access;
     }
     @Transactional
     public AdresseResponse create(@NotNull @Valid AdresseRequest request) {
-        access.requireAdministration();
+        access.requireRole("ADMIN_COOP", "SERVICE_TECHNIQUE");
         if ((request.latitude()==null) != (request.longitude()==null))
             throw ApiException.badRequest("Fournir latitude et longitude ensemble");
         return mapper.adresse(repository.saveAndFlush(mapper.adresse(request)));
     }
     public AdresseResponse get(Long id) {
-        access.requireAdministration();
+        access.requireRole("ADMIN_COOP", "SERVICE_TECHNIQUE");
         return mapper.adresse(repository.findById(id).orElseThrow(() -> ApiException.notFound("Adresse")));
     }
     public PageResponse<AdresseResponse> list(String ville, Pageable pageable) {
-        access.requireAdministration();
+        access.requireRole("ADMIN_COOP", "SERVICE_TECHNIQUE");
         return PageResponse.from((ville==null ? repository.findAll(pageable) : repository.findByVille(ville, pageable)).map(mapper::adresse));
     }
 }

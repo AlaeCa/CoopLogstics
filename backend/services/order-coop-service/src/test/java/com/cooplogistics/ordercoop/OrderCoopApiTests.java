@@ -1,7 +1,7 @@
 package com.cooplogistics.ordercoop;
 
 import com.cooplogistics.ordercoop.service.ReferenceGenerator;
-import com.cooplogistics.ordercoop.config.CooperativeAccessPolicy;
+import com.cooplogistics.ordercoop.security.CooperativeAuthorizationService;
 import com.cooplogistics.ordercoop.exception.ApiException;
 import org.springframework.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +16,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -31,7 +34,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles({"test", "local-demo"})
+@ActiveProfiles("test")
 @Testcontainers
 class OrderCoopApiTests {
     @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.7")
@@ -44,7 +47,9 @@ class OrderCoopApiTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
     @MockitoSpyBean ReferenceGenerator references;
-    @MockitoSpyBean CooperativeAccessPolicy access;
+    @MockitoSpyBean CooperativeAuthorizationService access;
+    @MockitoBean JwtDecoder jwtDecoder;
+    String testSubject;
     final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     final JsonMapper json=JsonMapper.builder().build();
     long cooperativeId;
@@ -53,8 +58,12 @@ class OrderCoopApiTests {
 
     record Result(int status, JsonNode body, String raw, String location, String contentType) {}
     Result request(String method, String path, String body) throws Exception {
+        return requestAs(testSubject,method,path,body);
+    }
+    Result requestAs(String token, String method, String path, String body) throws Exception {
         var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(30));
         builder.header("Content-Type","application/json");
+        builder.header("Authorization","Bearer "+token);
         builder.method(method,body==null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
         var response=http.send(builder.build(),HttpResponse.BodyHandlers.ofString());
         String contentType=response.headers().firstValue("content-type").orElse("");
@@ -62,6 +71,16 @@ class OrderCoopApiTests {
         return new Result(response.statusCode(),parsed,response.body(),response.headers().firstValue("location").orElse(""),contentType);
     }
     @BeforeEach void fixture() throws Exception {
+        String adminSubject="test-admin-"+UUID.randomUUID();
+        testSubject=adminSubject+".PLATEFORME_ADMIN";
+        when(jwtDecoder.decode(anyString())).thenAnswer(invocation -> {
+            String raw=invocation.getArgument(0); String[] parts=raw.split("\\.",2); String subject=parts[0];
+            java.util.List<String> roles=parts.length==1 || parts[1].isBlank()?java.util.List.of():java.util.Arrays.asList(parts[1].split(","));
+            return Jwt.withTokenValue(subject).header("alg","none").issuer("http://localhost:8180/realms/cooplogistics")
+                    .subject(subject).audience(java.util.List.of("order-coop-api")).issuedAt(java.time.Instant.now().minusSeconds(30))
+                    .expiresAt(java.time.Instant.now().plusSeconds(300)).claim("realm_access",java.util.Map.of("roles",roles)).build();
+        });
+        jdbc.update("insert into utilisateur (keycloak_id, cooperative_id, nom, email, role, actif) values (?, null, 'Demo', ?, 'PLATEFORME_ADMIN', true)",adminSubject,adminSubject+"@test.invalid");
         ice="DEMO-"+UUID.randomUUID().toString().substring(0,20);
         Result coop=request("POST","/api/cooperatives",cooperativeBody(ice));
         assertThat(coop.status()).isEqualTo(201);
@@ -226,5 +245,45 @@ class OrderCoopApiTests {
         assertThat(api.body().get("paths").has("/api/commandes")).isTrue();
         assertThat(api.body().get("components").get("schemas").has("CommandeRequest")).isTrue();
         assertThat(request("GET","/swagger-ui/index.html",null).status()).isEqualTo(200);
+    }
+
+    @Test void rejectsRequestsWithoutBearerToken() throws Exception {
+        var response=http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/commandes")).GET().build(),HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(401);
+    }
+    @Test void rejectsInvalidTokenAndInsufficientRole() throws Exception {
+        when(jwtDecoder.decode("invalid-token")).thenThrow(new org.springframework.security.oauth2.jwt.JwtException("invalid"));
+        assertThat(requestAs("invalid-token","GET","/api/commandes",null).status()).isEqualTo(401);
+        assertThat(requestAs("no-role-user.","GET","/api/commandes",null).status()).isEqualTo(403);
+        assertThat(requestAs("no-role-user.","POST","/api/cooperatives",cooperativeBody("DEMO-UNAUTH-"+UUID.randomUUID())).status()).isEqualTo(403);
+        assertThat(requestAs("no-role-user.","PUT","/api/cooperatives/"+cooperativeId,cooperativeBody("DEMO-UNAUTH-UPDATE")).status()).isEqualTo(403);
+    }
+    @Test void membershipIsResolvedFromSubjectAndPagedQueriesStayInsideItsCooperative() throws Exception {
+        long secondCooperative=requestAs(testSubject,"POST","/api/cooperatives",cooperativeBody("DEMO-"+UUID.randomUUID().toString().substring(0,20))).body().get("id").asLong();
+        String memberA="member-a-"+UUID.randomUUID(), memberB="member-b-"+UUID.randomUUID();
+        jdbc.update("insert into utilisateur (keycloak_id, cooperative_id, nom, email, role, actif) values (?, ?, 'A', ?, 'MEMBRE_COOP', true)",memberA,cooperativeId,memberA+"@test.invalid");
+        jdbc.update("insert into utilisateur (keycloak_id, cooperative_id, nom, email, role, actif) values (?, ?, 'B', ?, 'MEMBRE_COOP', true)",memberB,secondCooperative,memberB+"@test.invalid");
+        String machine="machine-"+UUID.randomUUID();
+        jdbc.update("insert into utilisateur (keycloak_id, cooperative_id, nom, email, role, actif) values (?, ?, 'Machine', ?, 'SERVICE_TECHNIQUE', true)",machine,cooperativeId,machine+"@test.invalid");
+        Result own=requestAs(memberA+".MEMBRE_COOP","POST","/api/commandes",order(cooperativeId,parcels()));
+        assertThat(own.status()).isEqualTo(201);
+        assertThat(own.body().get("cooperativeId").asLong()).isEqualTo(cooperativeId);
+        assertThat(requestAs(memberA+".MEMBRE_COOP","POST","/api/commandes",order(secondCooperative,parcels())).status()).isEqualTo(403);
+        assertThat(requestAs(memberA+".MEMBRE_COOP","POST","/api/cooperatives",cooperativeBody("DEMO-MEMBER-"+UUID.randomUUID())).status()).isEqualTo(403);
+        assertThat(requestAs(memberA+".MEMBRE_COOP","PUT","/api/cooperatives/"+cooperativeId,cooperativeBody("DEMO-MEMBER-UPDATE")).status()).isEqualTo(403);
+        assertThat(requestAs(machine+".SERVICE_TECHNIQUE","GET","/api/cooperatives/"+cooperativeId,null).status()).isEqualTo(200);
+        assertThat(requestAs(machine+".SERVICE_TECHNIQUE","PUT","/api/cooperatives/"+cooperativeId,cooperativeBody("DEMO-MACHINE-UPDATE")).status()).isEqualTo(403);
+        assertThat(requestAs(machine+".SERVICE_TECHNIQUE","POST","/api/cooperatives",cooperativeBody("DEMO-MACHINE-CREATE")).status()).isEqualTo(403);
+        assertThat(requestAs(memberA+".MEMBRE_COOP","GET","/api/commandes?cooperativeId="+secondCooperative,null).status()).isEqualTo(403);
+        Result page=requestAs(memberA+".MEMBRE_COOP","GET","/api/commandes?cooperativeId="+cooperativeId+"&page=0&size=10",null);
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.body().get("content")).allSatisfy(item -> assertThat(item.get("cooperativeId").asLong()).isEqualTo(cooperativeId));
+        String inactive="inactive-"+UUID.randomUUID();
+        jdbc.update("insert into utilisateur (keycloak_id, cooperative_id, nom, email, role, actif) values (?, ?, 'Off', ?, 'MEMBRE_COOP', false)",inactive,cooperativeId,inactive+"@test.invalid");
+        assertThat(requestAs(inactive+".MEMBRE_COOP","GET","/api/cooperatives/"+cooperativeId,null).status()).isEqualTo(403);
+        assertThat(requestAs(memberA+".MEMBRE_COOP","GET","/api/commandes/"+own.body().get("id").asLong()+"?cooperativeId="+cooperativeId,null).status()).isEqualTo(200);
+        assertThat(requestAs(memberA+".MEMBRE_COOP","GET","/api/commandes/"+own.body().get("id").asLong()+"/simulation?cooperativeId="+cooperativeId,null).status()).isEqualTo(200);
+        assertThat(requestAs(memberB+".MEMBRE_COOP","GET","/api/commandes/"+own.body().get("id").asLong()+"?cooperativeId="+secondCooperative,null).status()).isEqualTo(404);
+        assertThat(requestAs(memberB+".MEMBRE_COOP","GET","/api/commandes/"+own.body().get("id").asLong()+"/simulation?cooperativeId="+secondCooperative,null).status()).isEqualTo(404);
     }
 }

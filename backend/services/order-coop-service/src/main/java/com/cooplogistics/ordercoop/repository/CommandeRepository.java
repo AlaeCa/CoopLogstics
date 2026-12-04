@@ -25,5 +25,11 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
     @Query("select c from Commande c where c.id = :id and c.cooperative.id = :cooperativeId")
     Optional<Commande> findForStatusUpdate(@Param("id") Long id, @Param("cooperativeId") Long cooperativeId);
 
+    @Query("select c.cooperative.id from Commande c where c.id = :id")
+    Optional<Long> findCooperativeIdById(@Param("id") Long id);
+
+    @Query("select c.cooperative.id from Colis p join p.commande c where p.id = :parcelId")
+    Optional<Long> findCooperativeIdByColisId(@Param("parcelId") Long parcelId);
+
     boolean existsByReference(String reference);
 }

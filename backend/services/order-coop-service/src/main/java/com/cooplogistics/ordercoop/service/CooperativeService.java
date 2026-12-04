@@ -1,5 +1,5 @@
 package com.cooplogistics.ordercoop.service;
-import com.cooplogistics.ordercoop.config.CooperativeAccessPolicy;
+import com.cooplogistics.ordercoop.security.CooperativeAuthorizationService;
 import com.cooplogistics.ordercoop.dto.*;
 import com.cooplogistics.ordercoop.entity.Cooperative;
 import com.cooplogistics.ordercoop.exception.ApiException;
@@ -16,28 +16,34 @@ import org.springframework.validation.annotation.Validated;
 public class CooperativeService {
     private final CooperativeRepository repository;
     private final OrderCoopMapper mapper;
-    private final CooperativeAccessPolicy access;
-    public CooperativeService(CooperativeRepository repository, OrderCoopMapper mapper, CooperativeAccessPolicy access) {
+    private final CooperativeAuthorizationService access;
+    public CooperativeService(CooperativeRepository repository, OrderCoopMapper mapper, CooperativeAuthorizationService access) {
         this.repository=repository; this.mapper=mapper; this.access=access;
     }
     @Transactional
     public CooperativeResponse create(@NotNull @Valid CooperativeRequest request) {
-        access.requireAdministration();
+        access.requireRole("PLATEFORME_ADMIN");
         if (repository.existsByIce(request.ice().strip())) throw ApiException.conflict("ICE deja utilise");
         Cooperative value = new Cooperative(); mapper.update(value, request);
         return mapper.cooperative(repository.saveAndFlush(value));
     }
     public PageResponse<CooperativeResponse> list(Pageable pageable) {
-        access.requireAdministration();
+        access.requireRole("ADMIN_COOP", "SERVICE_TECHNIQUE");
+        if (!access.isPlatformAdmin()) {
+            Long ownCooperativeId = access.requireCooperative(null);
+            Cooperative own = repository.findById(ownCooperativeId).orElseThrow(() -> ApiException.notFound("Cooperative"));
+            return PageResponse.from(new org.springframework.data.domain.PageImpl<>(java.util.List.of(mapper.cooperative(own)), pageable, 1));
+        }
         return PageResponse.from(repository.findAll(pageable).map(mapper::cooperative));
     }
     public CooperativeResponse get(Long id) {
-        access.requireCooperative(id);
-        return mapper.cooperative(repository.findById(id).orElseThrow(() -> ApiException.notFound("Cooperative")));
+        access.requireMemberOrMachine(id);
+        Long cooperativeAutorisee = access.isMachine() ? id : access.requireCooperative(id);
+        return mapper.cooperative(repository.findById(cooperativeAutorisee).orElseThrow(() -> ApiException.notFound("Cooperative")));
     }
     @Transactional
     public CooperativeResponse update(Long id, @NotNull @Valid CooperativeRequest request) {
-        access.requireAdministration();
+        access.requireOwnCooperativeAdministration(id);
         Cooperative value = repository.findById(id).orElseThrow(() -> ApiException.notFound("Cooperative"));
         repository.findByIce(request.ice().strip()).filter(other -> !other.getId().equals(id))
                 .ifPresent(other -> { throw ApiException.conflict("ICE deja utilise"); });

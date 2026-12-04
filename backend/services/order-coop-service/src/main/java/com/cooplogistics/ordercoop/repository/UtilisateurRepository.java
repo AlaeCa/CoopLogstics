@@ -15,6 +15,8 @@ public interface UtilisateurRepository
 
     Optional<Utilisateur> findByKeycloakId(String keycloakId);
 
+    Optional<Utilisateur> findByKeycloakIdAndActifTrue(String keycloakId);
+
     List<Utilisateur> findByEmail(String email);
 
     List<Utilisateur> findByCooperative_Id(Long cooperativeId);

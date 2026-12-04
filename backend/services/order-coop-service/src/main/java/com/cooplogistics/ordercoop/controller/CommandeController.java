@@ -14,7 +14,7 @@ import io.swagger.v3.oas.annotations.media.*;
 import java.net.URI;
 @ApiResponses({
     @ApiResponse(responseCode="400", description="Donnees invalides", content=@Content(schema=@Schema(implementation=ProblemDetail.class))),
-    @ApiResponse(responseCode="403", description="Acces metier ferme hors demonstration locale", content=@Content(schema=@Schema(implementation=ProblemDetail.class))),
+    @ApiResponse(responseCode="403", description="Rôle insuffisant, utilisateur inactif ou accès hors périmètre", content=@Content(schema=@Schema(implementation=ProblemDetail.class))),
     @ApiResponse(responseCode="404", description="Ressource absente du perimetre demande", content=@Content(schema=@Schema(implementation=ProblemDetail.class))),
     @ApiResponse(responseCode="409", description="Conflit ou transition interdite", content=@Content(schema=@Schema(implementation=ProblemDetail.class))),
     @ApiResponse(responseCode="500", description="Erreur interne sans details sensibles", content=@Content(schema=@Schema(implementation=ProblemDetail.class)))
