@@ -12,6 +12,15 @@ $existing=docker ps -a --filter 'name=cooplogistics-keycloak' --format '{{.Names
 $ready=$false;for($i=0;$i -lt 60;$i++){try{$null=Invoke-RestMethod -Uri 'http://127.0.0.1:8180/realms/cooplogistics/.well-known/openid-configuration' -TimeoutSec 3;$ready=$true;break}catch{Start-Sleep -Seconds 2}};if(!$ready){throw 'Keycloak realm did not become ready'}
 $admin=Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8180/realms/master/protocol/openid-connect/token' -Body @{grant_type='password';client_id='admin-cli';username='kcadmin';password=$plain}
 $headers=@{Authorization='Bearer '+$admin.access_token}
+# The public client must include the authenticated subject in its access token.
+$realmAdmin='http://127.0.0.1:8180/admin/realms/cooplogistics'
+$frontend=(Invoke-RestMethod -Headers $headers -Uri "$realmAdmin/clients?clientId=cooplogistics-frontend")[0]
+$mapperUrl="$realmAdmin/clients/$($frontend.id)/protocol-mappers/models"
+$mappers=Invoke-RestMethod -Headers $headers -Uri $mapperUrl
+if ($mappers.protocolMapper -notcontains 'oidc-sub-mapper') {
+    $subjectMapper=@{name='order-member-subject';protocol='openid-connect';protocolMapper='oidc-sub-mapper';config=@{'access.token.claim'='true'}} | ConvertTo-Json
+    $null=Invoke-RestMethod -Method Post -Headers $headers -Uri $mapperUrl -ContentType 'application/json' -Body $subjectMapper
+}
 $serviceClient=(Invoke-RestMethod -Headers $headers -Uri 'http://127.0.0.1:8180/admin/realms/cooplogistics/clients?clientId=cooplogistics-service' | Select-Object -First 1)
 $serviceAccount=Invoke-RestMethod -Headers $headers -Uri "http://127.0.0.1:8180/admin/realms/cooplogistics/clients/$($serviceClient.id)/service-account-user"
 $role=Invoke-RestMethod -Headers $headers -Uri 'http://127.0.0.1:8180/admin/realms/cooplogistics/roles/SERVICE_TECHNIQUE'

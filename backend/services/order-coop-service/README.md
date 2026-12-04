@@ -405,3 +405,42 @@ filtrage, transitions, OpenAPI, Swagger, Actuator et absence de fuite en 500.
 Deux niveaux d'atomicit? sont v?rifi?s : rejet des colis invalides avant ?criture,
 et collision SQL sur le deuxi?me code de colis apr?s insertion de la commande
 et du premier colis, avec rollback complet. Aucun test n'est d?sactiv?.
+
+## Phase 5 — utilisation locale de Spring Cloud
+
+Sans profil, Eureka et Config Client sont désactivés. Pour intégrer les serveurs existants, démarrer server-config (8888), discovery (8761), puis Order avec les variables PowerShell ci-dessous, après avoir défini les identifiants de la base dédiée dans l’environnement du processus. Lancer le script Keycloak du service pour appliquer le mapper de sujet au client PKCE.
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE='configserver,discovery'
+$env:SERVER_PORT='8084'
+$env:SPRING_DATASOURCE_URL='jdbc:postgresql://localhost:5435/order_coop'
+$env:MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE='health'
+$env:MANAGEMENT_ENDPOINT_HEALTH_SHOWDETAILS='never'
+.\mvnw.cmd spring-boot:run
+```
+
+Adapter le port PostgreSQL à l’instance dédiée (5436 pour la démonstration). Les variables Spring standard priment sur les valeurs importées. Le dépôt Git externe a renvoyé uniquement application.yml pour order-coop-service/default à la révision 41fbb5e4. Il configure Eureka, open-in-view=false et une exposition Actuator plus large. Les paramètres locaux JWT, la base et le port ne figuraient pas dans cette réponse. Les règles HTTP refusent les endpoints Actuator autres que health. Pour tester la résolution locale via le registre :
+
+```powershell
+$r=Invoke-RestMethod http://localhost:8761/eureka/apps/ORDER-COOP-SERVICE -Headers @{Accept='application/json'}
+$r.application.instance | Where-Object status -eq UP | ForEach-Object { Invoke-RestMethod $_.healthCheckUrl }
+```
+
+### Parcours REST
+
+Chaque membre appelle GET /api/commandes/{id}/simulation?cooperativeId={coop} avec son JWT. L’orchestrateur transmet les deux exports autorisés comme éléments de commandes. Exemple PowerShell pour construire la requête complète avec deux réponses déjà désérialisées :
+
+```powershell
+$payload=@{reference="DEMO-$([guid]::NewGuid())";vehiculeId=$null;tourneeId=$null;prixCarburantParLitre=12.5;coutFixeParTrajet=150;commandes=@($exportA,$exportB)} | ConvertTo-Json -Depth 5
+Invoke-RestMethod http://localhost:8085/api/simulations -Method Post -ContentType application/json -Body $payload
+```
+
+Les huit champs sont commandeId, cooperativeId, poidsCharge (kg), volumeCharge (m³), origineLatitude, origineLongitude, destinationLatitude et destinationLongitude. Une adresse sans coordonnées empêche l’export. La conversion POST /api/simulations/{id}/convertir-tournee attend dateDepart, avec referenceTournee, vehiculeId, affectationId et dateFin facultatifs. Simulation appelle Tournée, qui gère les arrêts et commandes. Soumettre POST /api/tournees/{id}/validations/soumettre, recueillir chaque décision via PATCH /api/validations-mutualisation/{id}/decider puis vérifier PLANIFIEE.
+
+Calculer POST /api/repartitions-cout/tournee/{id}/calculer avec {"methode":"PRORATA_POIDS","recalculer":false}. Lire GET /api/repartitions-cout/tournee/{id} et GET /api/repartitions-cout/cooperative/{id} (page). Les méthodes alternatives sont PRORATA_VOLUME, PRORATA_MIXTE, EGALITAIRE et, via /personnalisee, PERSONNALISEE. Un recalcul explicite remplace les parts. Après un timeout de conversion ou de calcul, interroger les ressources créées avant toute nouvelle tentative. Pas de client métier sortant dans Order.
+
+### Décisions en attente
+
+Proposition à valider : consentement de chaque coopérative sur une sélection de commandes avec expiration, audience Order et permission limitée à l’export pour l’orchestrateur. Les rôles actuels restent MEMBRE_COOP, ADMIN_COOP, SERVICE_TECHNIQUE et PLATEFORME_ADMIN. La contrainte UNIQUE(tournee_id, commande_id) laisse une course entre affectations sur deux tournées. Le responsable Tournée doit arbitrer la sérialisation par commande. La facturation attend la règle de ventilation des parts agrégées et la devise.
+
+Kafka reste une proposition : OrderCreated (Order, clé commandeId), RouteAssigned (Tournée, clé commandeId), DeliveryStatusChanged (Delivery, clé commandeId), CostAllocationFinalized (Cost Allocation, clé tourneeId, sous réserve de finalisation métier). Topics respectifs cooplogistics.orders.v1, cooplogistics.route-assignments.v1, cooplogistics.deliveries.v1 et cooplogistics.cost-allocations.v1. Enveloppe JSON v1 : eventId UUID, eventType, schemaVersion, occurredAt UTC, aggregateVersion et data. IDs décimaux en chaînes. Utiliser une Transactional Outbox, une déduplication transactionnelle par consommateur et eventId, des retries bornés et un Dead Letter Topic pour les échecs persistants.

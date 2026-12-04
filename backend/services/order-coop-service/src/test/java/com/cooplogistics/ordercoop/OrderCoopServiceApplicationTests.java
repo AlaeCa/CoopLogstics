@@ -62,6 +62,13 @@ class OrderCoopServiceApplicationTests {
     @Autowired Flyway flyway;
     @Autowired Environment environment;
 
+    @Test
+    void standaloneContextDoesNotCreateANetflixDiscoveryClient(
+            @Autowired org.springframework.context.ApplicationContext context) {
+        assertThat(context.getBeansOfType(com.netflix.discovery.EurekaClient.class)).isEmpty();
+        assertThat(environment.getProperty("spring.application.name")).isEqualTo("order-coop-service");
+    }
+
     Cooperative a;
     Cooperative b;
     Adresse adresse;
