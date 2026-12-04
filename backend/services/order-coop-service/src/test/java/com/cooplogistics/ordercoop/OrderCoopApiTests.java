@@ -105,6 +105,76 @@ class OrderCoopApiTests {
     Result create() throws Exception { return request("POST","/api/commandes",order(cooperativeId,parcels())); }
     long count(String table) { return jdbc.queryForObject("select count(*) from "+table,Long.class); }
 
+    private String member(long coop) {
+        String subject="p6-"+UUID.randomUUID();
+        jdbc.update("insert into utilisateur(keycloak_id,cooperative_id,nom,email,role) values(?,?,'Demo','test@example.invalid','MEMBRE_COOP')",subject,coop);
+        return subject+".MEMBRE_COOP";
+    }
+    private HttpResponse<String> upload(String token,String format,byte[] bytes) throws Exception {
+        String b="p6-"+UUID.randomUUID();
+        var out=new java.io.ByteArrayOutputStream();
+        out.write(("--"+b+"\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"orders."+format+"\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes());
+        out.write(bytes);out.write(("\r\n--"+b+"--\r\n").getBytes());
+        var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/imports/commandes?format="+format))
+            .header("Authorization","Bearer "+token).header("Content-Type","multipart/form-data; boundary="+b)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray())).build();
+        return http.send(req,HttpResponse.BodyHandlers.ofString());
+    }
+    private byte[] file(String format,String... lines) throws Exception {
+        var rows=new java.util.ArrayList<String>();
+        rows.add(String.join(",",com.cooplogistics.ordercoop.service.OrderImportReader.HEADER));rows.addAll(java.util.List.of(lines));
+        if(format.equals("csv")) return String.join("\n",rows).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        try(var book=new org.apache.poi.xssf.usermodel.XSSFWorkbook();var out=new java.io.ByteArrayOutputStream()){
+            var sheet=book.createSheet("Commandes");
+            for(int i=0;i<rows.size();i++){
+                var row=sheet.createRow(i);var cols=rows.get(i).split(",");
+                for(int j=0;j<cols.length;j++)row.createCell(j).setCellValue(cols[j]);
+            }
+            book.write(out);return out.toByteArray();
+        }
+    }
+    @ParameterizedTest @ValueSource(strings={"csv","xlsx"})
+    void importsAreAtomicAndIdempotent(String format) throws Exception {
+        String token=member(cooperativeId);
+        String row="A,P1,"+adresseId+","+adresseId+",Carton,2.5,0.4,true,false";
+        long before=count("commande");
+        var bad=upload(token,format,file(format,row,row.replace("A,P1","B,P2").replace("2.5","-1")));
+        assertThat(bad.statusCode()).isEqualTo(400);assertThat(bad.body()).contains("Ligne 3");
+        assertThat(count("commande")).isEqualTo(before);
+        assertThat(upload(token,format,file(format,row,row)).statusCode()).isEqualTo(400);
+        byte[] valid=file(format,row,row.replace("P1","P2"));
+        var first=upload(token,format,valid);assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
+        assertThat(json.readTree(first.body()).get(0).get("created").asBoolean()).isTrue();
+        assertThat(json.readTree(upload(token,format,valid).body()).get(0).get("created").asBoolean()).isFalse();
+        assertThat(upload(token,format,file(format,row.replace("0.4","1.2"))).statusCode()).isEqualTo(409);
+        assertThat(count("commande")).isEqualTo(before+1);
+        assertThat(upload(token,format,new byte[]{1,2,3}).statusCode()).isEqualTo(400);
+    }
+    @Test void claimsInvoicesAndWindowsRespectOwnership() throws Exception {
+        long id=create().body().get("id").asLong();
+        String token=member(cooperativeId);
+        long other=request("POST","/api/cooperatives",cooperativeBody("P6-"+UUID.randomUUID().toString().substring(0,10))).body().get("id").asLong();
+        String foreign=member(other);
+        String payload="{\"commandeId\":"+id+",\"type\":\"CASSE\",\"description\":\"Carton endommage\"}";
+        assertThat(requestAs(foreign,"POST","/api/reclamations",payload).status()).isEqualTo(404);
+        var opened=requestAs(token,"POST","/api/reclamations",payload);
+        assertThat(opened.status()).isEqualTo(201);
+        String claim="/api/reclamations/"+opened.body().get("id").asLong();
+        assertThat(requestAs(foreign,"GET",claim,null).status()).isEqualTo(404);
+        assertThat(requestAs(token,"GET",claim,null).status()).isEqualTo(200);
+        assertThat(requestAs(token,"GET","/api/reclamations?statut=OUVERTE",null).body().get("totalElements").asLong()).isEqualTo(1);
+        String decision="{\"statut\":\"RESOLUE\"}";
+        assertThat(requestAs(token,"PATCH",claim+"/statut",decision).status()).isEqualTo(403);
+        assertThat(request("PATCH",claim+"/statut?cooperativeId="+cooperativeId,decision).status()).isEqualTo(200);
+        Long bill=jdbc.queryForObject("insert into facture(commande_id,cooperative_id,numero,date_emission,montant_total,statut_paiement) values(?,?,?,current_date,10,'TEST') returning id",Long.class,id,cooperativeId,UUID.randomUUID().toString());
+        assertThat(requestAs(token,"GET","/api/factures/"+bill,null).status()).isEqualTo(200);
+        assertThat(requestAs(foreign,"GET","/api/factures/"+bill,null).status()).isEqualTo(404);
+        String window="{\"collecteDebut\":\"2026-12-10T09:00:00+01:00\",\"collecteFin\":\"2026-12-10T10:00:00+01:00\",\"livraisonDebut\":\"2026-12-10T11:00:00Z\",\"livraisonFin\":\"2026-12-10T12:00:00Z\"}";
+        String path="/api/commandes/"+id;
+        assertThat(requestAs(token,"PUT",path+"/creneaux",window.replace("12:00:00Z","08:00:00Z")).status()).isEqualTo(400);
+        assertThat(requestAs(token,"PUT",path+"/creneaux",window).status()).isEqualTo(200);
+        assertThat(requestAs(token,"GET",path+"/suivi",null).body().get("creneaux").isObject()).isTrue();
+    }
     @Test void createsDetailsAndExactServerTotals() throws Exception {
         Result result=create();
         assertThat(result.status()).as(result.raw()).isEqualTo(201);

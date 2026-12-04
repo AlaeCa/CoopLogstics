@@ -47,6 +47,11 @@ public class GlobalExceptionHandler {
     ProblemDetail method(Exception error) { return problem(HttpStatus.METHOD_NOT_ALLOWED, "Methode non autorisee"); }
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     ProblemDetail media(Exception error) { return problem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Type de contenu non supporte"); }
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ProblemDetail oversized(Exception error) { return problem(HttpStatus.PAYLOAD_TOO_LARGE, "Fichier trop volumineux"); }
+    @ExceptionHandler({org.springframework.web.multipart.MultipartException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    ProblemDetail multipart(Exception error) { return problem(HttpStatus.BAD_REQUEST, "Fichier multipart absent ou invalide"); }
     @ExceptionHandler(Exception.class)
     ProblemDetail unexpected(Exception error) {
         String incident = UUID.randomUUID().toString();
