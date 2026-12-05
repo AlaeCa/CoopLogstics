@@ -1,17 +1,24 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { deliveryRepository } from '../../src/modules/deliveries/delivery.repository';
+import { publishEvent } from '../../src/messaging/publisher';
 
 jest.mock('../../src/modules/deliveries/delivery.repository', () => ({
   deliveryRepository: {
     create: jest.fn(),
+    createManyForTournee: jest.fn(),
     findById: jest.fn(),
     findMany: jest.fn(),
     updateStatus: jest.fn(),
   },
 }));
 
+jest.mock('../../src/messaging/publisher', () => ({
+  publishEvent: jest.fn(),
+}));
+
 const repo = jest.mocked(deliveryRepository);
+const publish = jest.mocked(publishEvent);
 
 const livraison = {
   id: 1,
@@ -103,6 +110,15 @@ describe('API /deliveries', () => {
       expect(res.status).toBe(200);
       expect(res.body.statut).toBe('EN_COURS');
       expect(repo.updateStatus).toHaveBeenCalledWith(1, 'EN_COURS', null);
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(publish).toHaveBeenCalledWith(
+        'delivery.status.changed',
+        expect.objectContaining({
+          ancienStatut: 'EN_ATTENTE',
+          nouveauStatut: 'EN_COURS',
+          commandeId: '100',
+        }),
+      );
     });
 
     it('répond 409 sur une transition interdite', async () => {
@@ -113,6 +129,26 @@ describe('API /deliveries', () => {
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('INVALID_STATUS_TRANSITION');
       expect(repo.updateStatus).not.toHaveBeenCalled();
+      expect(publish).not.toHaveBeenCalled();
+    });
+
+    it('publie DeliveryCompleted quand la livraison passe à LIVREE', async () => {
+      const enCours = { ...livraison, statut: 'EN_COURS' as const };
+      repo.findById.mockResolvedValue(enCours);
+      repo.updateStatus.mockResolvedValue({
+        ...enCours,
+        statut: 'LIVREE',
+        dateLivraison: new Date('2026-12-05T15:00:00.000Z'),
+      });
+
+      const res = await request(app).patch('/deliveries/1/status').send({ statut: 'LIVREE' });
+
+      expect(res.status).toBe(200);
+      expect(publish).toHaveBeenCalledTimes(2);
+      expect(publish).toHaveBeenLastCalledWith(
+        'delivery.completed',
+        expect.objectContaining({ livraisonId: 1, dateLivraison: '2026-12-05T15:00:00.000Z' }),
+      );
     });
 
     it('répond 400 sur un statut inconnu', async () => {
