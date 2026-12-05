@@ -7,30 +7,36 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
+        <module name="api-gateway" />
         <module name="server-config" />
         <module name="discovery" />
         <module name="order-coop-service" />
       </profile>
-      <profile name="Annotation profile for cost-allocation" enabled="true">
+      <profile name="Annotation profile for vehicule" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
-        <module name="cost-allocation" />
-        <module name="tournee" />
-        <module name="Chauffeur" />
         <module name="vehicule" />
+        <module name="tournee" />
+        <module name="cost-allocation" />
+        <module name="Chauffeur" />
         <module name="simulation" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="gateway" target="21" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="Chauffeur" options="-parameters" />
+      <module name="api-gateway" options="-parameters" />
       <module name="cost-allocation" options="-parameters" />
       <module name="discovery" options="-parameters" />
+      <module name="gateway" options="-parameters" />
       <module name="order-coop-service" options="-parameters" />
       <module name="server-config" options="-parameters" />
       <module name="simulation" options="-parameters" />

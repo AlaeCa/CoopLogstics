@@ -1,7 +1,0 @@
-name: cooplogistics-gateway
-services:
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "127.0.0.1:${GATEWAY_REDIS_PORT:-6387}:6379"
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
