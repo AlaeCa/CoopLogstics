@@ -1,0 +1,3 @@
+# Explicit local demonstration only. No authentication is implemented yet.
+order-coop:
+  demo-access: true

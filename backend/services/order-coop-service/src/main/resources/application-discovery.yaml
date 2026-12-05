@@ -1,0 +1,10 @@
+eureka:
+  client:
+    enabled: true
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    hostname: ${ORDER_COOP_HOSTNAME:localhost}
+    ip-address: ${ORDER_COOP_IP_ADDRESS:127.0.0.1}

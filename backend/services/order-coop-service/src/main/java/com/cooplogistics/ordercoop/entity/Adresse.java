@@ -12,10 +12,10 @@ public class Adresse {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "libelle", length = 255)
+    @Column(name = "libelle", length = 255, nullable = false)
     private String libelle;
 
-    @Column(name = "ville", length = 100)
+    @Column(name = "ville", length = 100, nullable = false)
     private String ville;
 
     @Column(name = "latitude", precision = 10, scale = 7)

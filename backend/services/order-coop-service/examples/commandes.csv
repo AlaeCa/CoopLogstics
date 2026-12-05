@@ -1,0 +1,3 @@
+commande,colis,origine,destination,designation,poidsKg,volumeM3,fragile,perissable
+DEMO-1,P1,1,2,Carton,2.500,0.100,true,false
+DEMO-1,P2,1,2,Caisse,4.000,0.250,false,true

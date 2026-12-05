@@ -1,0 +1,19 @@
+name: cooplogistics-order-coop
+services:
+  postgres-order-coop:
+    image: postgres:17.7
+    environment:
+      POSTGRES_DB: order_coop
+      POSTGRES_USER: order_coop
+      POSTGRES_PASSWORD: ${ORDER_COOP_DB_PASSWORD:?Set ORDER_COOP_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${ORDER_COOP_DB_PORT:-5435}:5432"
+    volumes:
+      - order-coop-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U order_coop -d order_coop"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  order-coop-data:

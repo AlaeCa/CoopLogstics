@@ -13,35 +13,42 @@ public class Commande {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cooperative_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "cooperative_id", nullable = false)
     private Cooperative cooperative;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "adresse_origine_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "adresse_origine_id", nullable = false)
     private Adresse adresseOrigine;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "adresse_destination_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "adresse_destination_id", nullable = false)
     private Adresse adresseDestination;
 
-    @Column(name = "reference", length = 80, unique = true)
+    @Column(name = "reference", length = 80, unique = true, nullable = false)
     private String reference;
 
-    @Column(name = "date_creation")
+    @Column(name = "date_creation", nullable = false)
     private LocalDateTime dateCreation;
 
-    @Column(name = "statut", length = 30)
+    @Column(name = "statut", length = 30, nullable = false)
     private String statut;
 
-    @Column(name = "poids_total", precision = 12, scale = 3)
-    private BigDecimal poidsTotal;
+    @Column(name = "poids_total", precision = 12, scale = 3, nullable = false)
+    private BigDecimal poidsTotal = BigDecimal.ZERO;
 
-    @Column(name = "volume_total", precision = 12, scale = 3)
-    private BigDecimal volumeTotal;
+    @Column(name = "volume_total", precision = 12, scale = 3, nullable = false)
+    private BigDecimal volumeTotal = BigDecimal.ZERO;
 
     @Column(name = "livraison_souhaitee")
     private LocalDateTime livraisonSouhaitee;
+
+    @PrePersist
+    private void initializeCreationDate() {
+        if (dateCreation == null) {
+            dateCreation = LocalDateTime.now();
+        }
+    }
 
     public Commande() {
     }
@@ -125,5 +132,5 @@ public class Commande {
     public void setCooperative(Cooperative cooperative) {
         this.cooperative = cooperative;
     }
-// Générer les getters et setters
+
 }
