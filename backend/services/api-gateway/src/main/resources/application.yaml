@@ -1,0 +1,49 @@
+server:
+  address: ${GATEWAY_BIND:127.0.0.1}
+  port: ${GATEWAY_PORT:8080}
+  error:
+    include-message: never
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    config:
+      enabled: false
+    loadbalancer:
+      retry:
+        enabled: false
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 8s
+  data:
+    redis:
+      url: ${GATEWAY_REDIS_URL:redis://127.0.0.1:6387}
+      timeout: 1s
+      connect-timeout: 1s
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: false
+    fetch-registry: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+gateway:
+  issuer: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/cooplogistics}
+  audience: ${ORDER_COOP_JWT_AUDIENCE:order-coop-api}
+  delivery-uri: ${DELIVERY_INTERNAL_URI:http://127.0.0.1:8094}
+  cors-origins: ${GATEWAY_CORS_ORIGINS:}
+  quota: ${GATEWAY_QUOTA:60}
+  window-seconds: ${GATEWAY_WINDOW_SECONDS:60}
