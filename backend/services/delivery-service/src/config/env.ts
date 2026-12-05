@@ -6,6 +6,11 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8094),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL est obligatoire'),
   RABBITMQ_URL: z.string().min(1, 'RABBITMQ_URL est obligatoire'),
+  S3_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_ACCESS_KEY: z.string().min(1, 'S3_ACCESS_KEY est obligatoire'),
+  S3_SECRET_KEY: z.string().min(1, 'S3_SECRET_KEY est obligatoire'),
+  S3_BUCKET: z.string().min(1).default('delivery-proofs'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -20,4 +25,9 @@ export const env = {
   port: parsed.data.PORT,
   databaseUrl: parsed.data.DATABASE_URL,
   rabbitmqUrl: parsed.data.RABBITMQ_URL,
+  s3Endpoint: parsed.data.S3_ENDPOINT,
+  s3Region: parsed.data.S3_REGION,
+  s3AccessKey: parsed.data.S3_ACCESS_KEY,
+  s3SecretKey: parsed.data.S3_SECRET_KEY,
+  s3Bucket: parsed.data.S3_BUCKET,
 };

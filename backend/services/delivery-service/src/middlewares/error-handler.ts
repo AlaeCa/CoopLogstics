@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import { ZodError, z } from 'zod';
 import { AppError } from '../errors/app-error';
 import { Prisma } from '@prisma/client';
+import multer from 'multer';
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
@@ -15,6 +16,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       message: 'Données invalides',
       details: z.flattenError(err).fieldErrors,
     });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    res.status(400).json({ code: 'UPLOAD_ERROR', message: err.message });
     return;
   }
 

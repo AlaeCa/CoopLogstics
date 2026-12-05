@@ -52,6 +52,19 @@ services:
       - microservice-net
     volumes:
       - rabbitmq:/var/lib/rabbitmq    
+
+  seaweedfs:
+    container_name: seaweedfs
+    image: chrislusf/seaweedfs:latest
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "${S3_PORT:-8333}:8333"
+      - "${SEAWEEDFS_UI_PORT:-8888}:8888"
+    networks:
+      - microservice-net
+    volumes:
+      - seaweedfs:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro    
         
 
   mongo-express:
@@ -76,3 +89,4 @@ volumes:
   mongo:
   pgadmin:
   rabbitmq:
+  seaweedfs:
