@@ -4,10 +4,12 @@ import { env } from './config/env';
 import { prisma } from './db/prisma';
 import { closeRabbitMQ, connectWithRetry } from './messaging/rabbitmq';
 import { startRouteAssignedConsumer } from './modules/deliveries/route-assigned.consumer';
+import { ensureBucket } from './storage/s3';
 
 let server: Server | undefined;
 
 async function main(): Promise<void> {
+  await ensureBucket();
   const channel = await connectWithRetry();
   await startRouteAssignedConsumer(channel);
   console.log('Connecté à RabbitMQ, écoute de route.assigned');

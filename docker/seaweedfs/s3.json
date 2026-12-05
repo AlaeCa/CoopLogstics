@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "coop",
+      "credentials": [{ "accessKey": "coop", "secretKey": "coop-12345" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

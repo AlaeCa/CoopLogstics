@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import { deliveryRouter } from './modules/deliveries/delivery.routes';
 import { errorHandler } from './middlewares/error-handler';
+import { proofRouter } from './modules/proofs/proof.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -12,6 +13,7 @@ export function createApp(): Express {
   });
 
   app.use('/deliveries', deliveryRouter);
+  app.use('/deliveries/:id/proofs', proofRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ code: 'NOT_FOUND', message: 'Route introuvable' });
