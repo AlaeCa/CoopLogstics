@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError, z } from 'zod';
 import { AppError } from '../errors/app-error';
+import { Prisma } from '@prisma/client';
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
@@ -13,6 +14,14 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       code: 'VALIDATION_ERROR',
       message: 'Données invalides',
       details: z.flattenError(err).fieldErrors,
+    });
+    return;
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+    res.status(409).json({
+      code: 'DELIVERY_ALREADY_EXISTS',
+      message: 'Une livraison existe déjà pour cette commande dans cette tournée',
     });
     return;
   }

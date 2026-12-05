@@ -57,7 +57,8 @@ model Livraison {
 
   preuves   PreuveLivraison[]
   incidents Incident[]
-
+  
+  @@unique([commandeId, tourneeId])
   @@index([commandeId])
   @@index([tourneeId])
   @@map("livraison")

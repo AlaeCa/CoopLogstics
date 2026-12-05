@@ -39,6 +39,21 @@ services:
     volumes:
       - pgadmin:/var/lib/pgadmin
 
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-coop}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-coop-12345}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
+    networks:
+      - microservice-net
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq    
+        
+
   mongo-express:
     container_name: mongo-express
     image: mongo-express:latest
@@ -60,3 +75,4 @@ volumes:
   postgres:
   mongo:
   pgadmin:
+  rabbitmq:

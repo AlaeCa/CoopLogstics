@@ -17,4 +17,11 @@ export const deliveryRepository = {
   async updateStatus(id: number, statut: StatutLivraison, dateLivraison: Date | null) {
     return prisma.livraison.update({ where: { id }, data: { statut, dateLivraison } });
   },
+
+  async createManyForTournee(tourneeId: bigint, commandeIds: bigint[]) {
+    return prisma.livraison.createMany({
+      data: commandeIds.map((commandeId) => ({ commandeId, tourneeId })),
+      skipDuplicates: true,
+    });
+  },
 };

@@ -3,6 +3,8 @@ import { AppError } from '../../errors/app-error';
 import { deliveryRepository } from './delivery.repository';
 import { canTransition } from './delivery.transitions';
 import type { CreateDeliveryInput, ListDeliveriesQuery } from './delivery.schemas';
+import { publishEvent } from '../../messaging/publisher';
+import { ROUTING_KEYS } from '../../messaging/events';
 
 export async function createDelivery(input: CreateDeliveryInput) {
   return deliveryRepository.create(input);
@@ -20,6 +22,11 @@ export async function listDeliveries(query: ListDeliveriesQuery) {
   return deliveryRepository.findMany(query);
 }
 
+export async function createDeliveriesForTournee(tourneeId: bigint, commandeIds: bigint[]) {
+  const result = await deliveryRepository.createManyForTournee(tourneeId, commandeIds);
+  return result.count;
+}
+
 export async function updateDeliveryStatus(id: number, statut: StatutLivraison) {
   const livraison = await getDeliveryById(id);
 
@@ -32,5 +39,26 @@ export async function updateDeliveryStatus(id: number, statut: StatutLivraison) 
   }
 
   const dateLivraison = statut === 'LIVREE' ? new Date() : null;
-  return deliveryRepository.updateStatus(id, statut, dateLivraison);
+  const updated = await deliveryRepository.updateStatus(id, statut, dateLivraison);
+
+  const reference = {
+    livraisonId: updated.id,
+    commandeId: updated.commandeId.toString(),
+    tourneeId: updated.tourneeId.toString(),
+  };
+
+  publishEvent(ROUTING_KEYS.DELIVERY_STATUS_CHANGED, {
+    ...reference,
+    ancienStatut: livraison.statut,
+    nouveauStatut: updated.statut,
+  });
+
+  if (updated.statut === 'LIVREE') {
+    publishEvent(ROUTING_KEYS.DELIVERY_COMPLETED, {
+      ...reference,
+      dateLivraison: updated.dateLivraison?.toISOString(),
+    });
+  }
+
+  return updated;
 }
