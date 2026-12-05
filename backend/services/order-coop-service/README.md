@@ -460,3 +460,9 @@ Toute erreur annule le fichier entier. Le ProblemDetail indique la première lig
 Les endpoints, preuves et décisions sont dans [CDC-COVERAGE.md](CDC-COVERAGE.md). Les listes de factures et réclamations utilisent page et size ; le filtre de réclamation est statut. Les membres utilisent leur rattachement en base. Un administrateur plateforme sélectionne cooperativeId pour les lectures. Pour traiter une réclamation, envoyer par exemple {"statut":"RESOLUE"} avec le rôle administrateur de la coopérative ou plateforme.
 
 Configurer ORDER_COOP_GEO_ENDPOINT avec l’URL /search d’une instance privée Nominatim compatible OpenStreetMap et ORDER_COOP_GEO_TIMEOUT avec une durée ISO (défaut PT3S). Sans fournisseur, le service renvoie 503 ; sans résultat, 404. L’endpoint retourne une suggestion et ne modifie pas une adresse existante. Réservé aux administrateurs. Afficher l’attribution « © OpenStreetMap contributors » et celle du fournisseur lors de la présentation. Le service public Nominatim limite le débit à une requête/seconde, demande identification et cache, et exclut les données personnelles ou confidentielles : il est bloqué pour ces recherches d’adresses clients. Voir https://operations.osmfoundation.org/policies/nominatim/ .
+
+## Phase 7 — accès via Gateway
+
+La passerelle écoute sur 8080 et résout Order dans Eureka. Pour reproduire le démarrage PostgreSQL sur 5436, définir ORDER_COOP_DB_PORT=5436 avec ORDER_COOP_DB_USERNAME et ORDER_COOP_DB_PASSWORD, ou fournir les trois variables SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME et SPRING_DATASOURCE_PASSWORD. Le Compose historique conserve son défaut 5435. Le profil discovery enregistre Order sous son nom logique ; configserver reste facultatif.
+
+[Procédure complète, ports et matrice RBAC](../api-gateway/README.md) · [Résultats HTTP de la démonstration](../api-gateway/HANDOVER.md)
