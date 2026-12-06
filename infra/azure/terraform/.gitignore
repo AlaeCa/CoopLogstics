@@ -2,5 +2,5 @@
 *.tfstate
 *.tfstate.*
 *.tfvars
-crash.log
 tfplan
+crash.log
