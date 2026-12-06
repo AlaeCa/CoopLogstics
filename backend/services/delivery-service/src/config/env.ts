@@ -11,6 +11,7 @@ const envSchema = z.object({
   S3_ACCESS_KEY: z.string().min(1, 'S3_ACCESS_KEY est obligatoire'),
   S3_SECRET_KEY: z.string().min(1, 'S3_SECRET_KEY est obligatoire'),
   S3_BUCKET: z.string().min(1).default('delivery-proofs'),
+  REDIS_URL: z.string().min(1).default('redis://127.0.0.1:6387/1'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -30,4 +31,5 @@ export const env = {
   s3AccessKey: parsed.data.S3_ACCESS_KEY,
   s3SecretKey: parsed.data.S3_SECRET_KEY,
   s3Bucket: parsed.data.S3_BUCKET,
+  redisUrl: parsed.data.REDIS_URL,
 };

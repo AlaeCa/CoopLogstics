@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Suivi de tournée en temps réel</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      #bar {
+        padding: 8px;
+        background: #1f2937;
+        color: white;
+      }
+      #map {
+        height: calc(100vh - 40px);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      Tournée <input id="tournee" value="8" size="4" />
+      <button id="suivre">Suivre</button>
+      <span id="statut">déconnecté</span>
+    </div>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const map = L.map('map').setView([33.5731, -7.5898], 15);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap',
+      }).addTo(map);
+
+      const marker = L.marker([33.5731, -7.5898]).addTo(map);
+      const trace = L.polyline([], { color: 'red' }).addTo(map);
+      const statut = document.getElementById('statut');
+      const socket = io();
+      let tourneeSuivie = null;
+
+      function afficher(position) {
+        const point = [position.latitude, position.longitude];
+        marker.setLatLng(point);
+        trace.addLatLng(point);
+        map.panTo(point);
+        statut.textContent = `dernière position : ${new Date(position.horodatage).toLocaleTimeString()}`;
+      }
+
+      socket.on('connect', () => (statut.textContent = 'connecté'));
+      socket.on('gps:position', afficher);
+
+      document.getElementById('suivre').onclick = async () => {
+        if (tourneeSuivie) {
+          await socket.emitWithAck('tournee:unsubscribe', { tourneeId: tourneeSuivie });
+        }
+        tourneeSuivie = document.getElementById('tournee').value;
+        trace.setLatLngs([]);
+        const ack = await socket.emitWithAck('tournee:subscribe', { tourneeId: tourneeSuivie });
+        if (!ack.ok) return (statut.textContent = ack.message);
+        if (ack.data) afficher(ack.data);
+        else statut.textContent = `abonné à la tournée ${tourneeSuivie}, en attente…`;
+      };
+    </script>
+  </body>
+</html>
