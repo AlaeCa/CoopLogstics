@@ -15,6 +15,10 @@ jest.mock('../../src/modules/tracking/tracking.repository', () => ({
   },
 }));
 
+jest.mock('../../src/modules/notifications/notification.repository', () => ({
+  notificationRepository: { findPending: jest.fn().mockResolvedValue([]) },
+}));
+
 jest.mock('../../src/modules/tracking/tracking.cache', () => ({
   positionCache: { save: jest.fn(), get: jest.fn() },
 }));

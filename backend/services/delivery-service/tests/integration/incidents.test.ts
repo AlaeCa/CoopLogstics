@@ -3,6 +3,7 @@ import { createApp } from '../../src/app';
 import { publishEvent } from '../../src/messaging/publisher';
 import { deliveryRepository } from '../../src/modules/deliveries/delivery.repository';
 import { incidentRepository } from '../../src/modules/incidents/incident.repository';
+import { notify } from '../../src/modules/notifications/notification.service';
 import { emitToTournee } from '../../src/realtime/io';
 
 jest.mock('../../src/modules/deliveries/delivery.repository', () => ({
@@ -25,6 +26,8 @@ jest.mock('../../src/modules/incidents/incident.repository', () => ({
   },
 }));
 
+jest.mock('../../src/modules/notifications/notification.service', () => ({ notify: jest.fn() }));
+
 jest.mock('../../src/messaging/publisher', () => ({ publishEvent: jest.fn() }));
 
 jest.mock('../../src/realtime/io', () => ({
@@ -36,6 +39,7 @@ const deliveries = jest.mocked(deliveryRepository);
 const incidents = jest.mocked(incidentRepository);
 const publish = jest.mocked(publishEvent);
 const emit = jest.mocked(emitToTournee);
+const notifyMock = jest.mocked(notify);
 
 const livraison = {
   id: 1,
@@ -54,6 +58,7 @@ const incident = {
   description: 'Personne au 3e étage',
   dateSignalement: new Date('2026-12-07T11:00:00.000Z'),
   statut: 'OUVERT' as const,
+  signalePar: 'chauffeur-1',
 };
 
 describe('Incidents', () => {
@@ -62,7 +67,7 @@ describe('Incidents', () => {
 
   beforeAll(async () => {
     api = await apiAs(app, 'PLATEFORME_ADMIN');
-  });  
+  });
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -81,6 +86,7 @@ describe('Incidents', () => {
         livraisonId: 1,
         type: 'CLIENT_ABSENT',
         description: 'Personne au 3e étage',
+        signalePar: 'utilisateur-test',
       });
       expect(publish).toHaveBeenCalledWith(
         'delivery.incident.reported',
@@ -142,6 +148,23 @@ describe('Incidents', () => {
         'delivery.incident.resolved',
         expect.objectContaining({ incidentId: 5 }),
       );
+      expect(notifyMock).toHaveBeenCalledWith({
+        utilisateurId: 'chauffeur-1',
+        type: 'INCIDENT',
+        message: 'Votre incident n°5 est maintenant RESOLU',
+      });
+    });
+
+    it('répond quand même si la notification échoue', async () => {
+      incidents.findById.mockResolvedValue(incident);
+      incidents.updateStatus.mockResolvedValue({ ...incident, statut: 'EN_TRAITEMENT' });
+      notifyMock.mockRejectedValueOnce(new Error('base indisponible'));
+      jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+
+      const res = await api.patch('/incidents/5/status').send({ statut: 'EN_TRAITEMENT' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.statut).toBe('EN_TRAITEMENT');
     });
 
     it('refuse de rouvrir un incident résolu (409)', async () => {
@@ -152,6 +175,7 @@ describe('Incidents', () => {
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('INVALID_STATUS_TRANSITION');
       expect(incidents.updateStatus).not.toHaveBeenCalled();
+      expect(notifyMock).not.toHaveBeenCalled();
     });
 
     it('renvoie 404 pour un incident inconnu', async () => {

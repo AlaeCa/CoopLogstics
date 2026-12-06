@@ -6,6 +6,7 @@ import path from 'node:path';
 import { trackingRouter } from './modules/tracking/tracking.routes';
 import { deliveryIncidentRouter, incidentRouter } from './modules/incidents/incident.routes';
 import { authenticate } from './middlewares/auth';
+import { notificationRouter } from './modules/notifications/notification.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -20,12 +21,11 @@ export function createApp(): Express {
   app.use(authenticate);
 
   app.use('/deliveries', deliveryRouter);
-
-  app.use('/deliveries', deliveryRouter);
   app.use('/deliveries/:id/proofs', proofRouter);
   app.use('/deliveries/:id/incidents', deliveryIncidentRouter);
   app.use('/incidents', incidentRouter);
   app.use('/tracking/tournees/:tourneeId/positions', trackingRouter);
+  app.use('/notifications', notificationRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ code: 'NOT_FOUND', message: 'Route introuvable' });
