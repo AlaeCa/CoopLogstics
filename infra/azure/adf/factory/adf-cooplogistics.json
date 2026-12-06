@@ -1,0 +1,16 @@
+{
+	"name": "adf-cooplogistics",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "francecentral",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "6f79bb6e-e1ff-45de-bf0e-c384a65aae81",
+		"tenantId": "0b578d97-bb35-4c75-863a-9280b97ff86e"
+	}
+}
