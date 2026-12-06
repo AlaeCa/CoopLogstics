@@ -5,6 +5,7 @@ import { io as connectClient, type Socket as ClientSocket } from 'socket.io-clie
 import { positionCache } from '../../src/modules/tracking/tracking.cache';
 import { trackingRepository } from '../../src/modules/tracking/tracking.repository';
 import { createSocketServer } from '../../src/realtime/socket';
+import { signToken } from '../helpers/auth';
 
 jest.mock('../../src/modules/tracking/tracking.repository', () => ({
   trackingRepository: {
@@ -27,13 +28,21 @@ describe('Suivi GPS (Socket.io)', () => {
   let url: string;
   const clients: ClientSocket[] = [];
 
-  function connect(): Promise<ClientSocket> {
+  function connect(token?: string): Promise<ClientSocket> {
     return new Promise((resolve, reject) => {
-      const socket = connectClient(url, { transports: ['websocket'], forceNew: true });
+      const socket = connectClient(url, {
+        transports: ['websocket'],
+        forceNew: true,
+        auth: token ? { token } : {},
+      });
       clients.push(socket);
       socket.once('connect', () => resolve(socket));
       socket.once('connect_error', reject);
     });
+  }
+
+  async function connectAs(...roles: string[]): Promise<ClientSocket> {
+    return connect(await signToken(roles));
   }
 
   beforeAll((done) => {
@@ -55,6 +64,14 @@ describe('Suivi GPS (Socket.io)', () => {
     await io.close();
   });
 
+  it('refuse la connexion sans jeton', async () => {
+    await expect(connect()).rejects.toThrow('UNAUTHORIZED');
+  });
+
+  it('refuse la connexion avec un jeton invalide', async () => {
+    await expect(connect('pas-un-jwt')).rejects.toThrow('INVALID_TOKEN');
+  });
+
   it('diffuse la position du chauffeur aux abonnés de la tournée', async () => {
     cache.get.mockResolvedValue(null);
     repo.findLastByTournee.mockResolvedValue(null);
@@ -66,8 +83,8 @@ describe('Suivi GPS (Socket.io)', () => {
       horodatage: new Date('2026-12-06T10:00:00.000Z'),
     });
 
-    const client = await connect();
-    const chauffeur = await connect();
+    const client = await connectAs('MEMBRE_COOP');
+    const chauffeur = await connectAs('CHAUFFEUR');
 
     const abonnement = await client.emitWithAck('tournee:subscribe', { tourneeId: '8' });
     expect(abonnement).toEqual({ ok: true, data: null });
@@ -88,8 +105,21 @@ describe('Suivi GPS (Socket.io)', () => {
     });
   });
 
+  it("interdit à un non-chauffeur d'envoyer une position", async () => {
+    const membre = await connectAs('MEMBRE_COOP');
+
+    const ack = await membre.emitWithAck('gps:update', {
+      tourneeId: 8,
+      latitude: 33.57,
+      longitude: -7.59,
+    });
+
+    expect(ack).toEqual(expect.objectContaining({ ok: false, code: 'FORBIDDEN' }));
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
   it("renvoie une erreur de validation dans l'accusé de réception", async () => {
-    const chauffeur = await connect();
+    const chauffeur = await connectAs('CHAUFFEUR');
 
     const ack = await chauffeur.emitWithAck('gps:update', { tourneeId: 8, latitude: 999 });
 

@@ -6,7 +6,13 @@ const tourneeId = process.argv[2] ?? '8';
 let latitude = 33.5731;
 let longitude = -7.5898;
 
-const socket = io(url);
+const token = process.env.DRIVER_TOKEN;
+if (!token) {
+  console.error("Jeton manquant : faites d'abord  $env:DRIVER_TOKEN = $chauffeur");
+  process.exit(1);
+}
+
+const socket = io(url, { auth: { token } });
 
 socket.once('connect', () => {
   console.log(`Chauffeur connecté (${socket.id}), tournée ${tourneeId}`);

@@ -1,4 +1,4 @@
-import request from 'supertest';
+import { apiAs, type Api } from '../helpers/auth';
 import { createApp } from '../../src/app';
 import { deliveryRepository } from '../../src/modules/deliveries/delivery.repository';
 import { publishEvent } from '../../src/messaging/publisher';
@@ -32,6 +32,11 @@ const livraison = {
 
 describe('API /deliveries', () => {
   const app = createApp();
+  let api: Api;
+
+  beforeAll(async () => {
+    api = await apiAs(app, 'PLATEFORME_ADMIN');
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -41,7 +46,7 @@ describe('API /deliveries', () => {
     it('crée une livraison et répond 201', async () => {
       repo.create.mockResolvedValue(livraison);
 
-      const res = await request(app).post('/deliveries').send({ commandeId: 100, tourneeId: 7 });
+      const res = await api.post('/deliveries').send({ commandeId: 100, tourneeId: 7 });
 
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
@@ -54,7 +59,7 @@ describe('API /deliveries', () => {
     });
 
     it('répond 400 si les données sont invalides', async () => {
-      const res = await request(app).post('/deliveries').send({ commandeId: 'abc' });
+      const res = await api.post('/deliveries').send({ commandeId: 'abc' });
 
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('VALIDATION_ERROR');
@@ -66,7 +71,7 @@ describe('API /deliveries', () => {
     it('renvoie la livraison', async () => {
       repo.findById.mockResolvedValue(livraison);
 
-      const res = await request(app).get('/deliveries/1');
+      const res = await api.get('/deliveries/1');
 
       expect(res.status).toBe(200);
       expect(res.body.id).toBe(1);
@@ -75,14 +80,14 @@ describe('API /deliveries', () => {
     it('répond 404 si elle n’existe pas', async () => {
       repo.findById.mockResolvedValue(null);
 
-      const res = await request(app).get('/deliveries/999');
+      const res = await api.get('/deliveries/999');
 
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('DELIVERY_NOT_FOUND');
     });
 
     it('répond 400 si l’id n’est pas un nombre', async () => {
-      const res = await request(app).get('/deliveries/abc');
+      const res = await api.get('/deliveries/abc');
 
       expect(res.status).toBe(400);
     });
@@ -92,7 +97,7 @@ describe('API /deliveries', () => {
     it('filtre par tournée', async () => {
       repo.findMany.mockResolvedValue([livraison]);
 
-      const res = await request(app).get('/deliveries?tourneeId=7');
+      const res = await api.get('/deliveries?tourneeId=7');
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveLength(1);
@@ -105,7 +110,7 @@ describe('API /deliveries', () => {
       repo.findById.mockResolvedValue(livraison);
       repo.updateStatus.mockResolvedValue({ ...livraison, statut: 'EN_COURS' });
 
-      const res = await request(app).patch('/deliveries/1/status').send({ statut: 'EN_COURS' });
+      const res = await api.patch('/deliveries/1/status').send({ statut: 'EN_COURS' });
 
       expect(res.status).toBe(200);
       expect(res.body.statut).toBe('EN_COURS');
@@ -124,7 +129,7 @@ describe('API /deliveries', () => {
     it('répond 409 sur une transition interdite', async () => {
       repo.findById.mockResolvedValue(livraison);
 
-      const res = await request(app).patch('/deliveries/1/status').send({ statut: 'LIVREE' });
+      const res = await api.patch('/deliveries/1/status').send({ statut: 'LIVREE' });
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('INVALID_STATUS_TRANSITION');
@@ -141,7 +146,7 @@ describe('API /deliveries', () => {
         dateLivraison: new Date('2026-12-05T15:00:00.000Z'),
       });
 
-      const res = await request(app).patch('/deliveries/1/status').send({ statut: 'LIVREE' });
+      const res = await api.patch('/deliveries/1/status').send({ statut: 'LIVREE' });
 
       expect(res.status).toBe(200);
       expect(publish).toHaveBeenCalledTimes(2);
@@ -152,7 +157,7 @@ describe('API /deliveries', () => {
     });
 
     it('répond 400 sur un statut inconnu', async () => {
-      const res = await request(app).patch('/deliveries/1/status').send({ statut: 'PERDU' });
+      const res = await api.patch('/deliveries/1/status').send({ statut: 'PERDU' });
 
       expect(res.status).toBe(400);
     });
