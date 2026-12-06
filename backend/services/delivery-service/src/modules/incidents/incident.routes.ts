@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import * as controller from './incident.controller';
+
+export const deliveryIncidentRouter = Router({ mergeParams: true });
+
+deliveryIncidentRouter.post('/', controller.reportIncident);
+deliveryIncidentRouter.get('/', controller.listIncidentsForDelivery);
+
+export const incidentRouter = Router();
+
+incidentRouter.get('/', controller.listIncidents);
+incidentRouter.get('/:id', controller.getIncident);
+incidentRouter.patch('/:id/status', controller.updateIncidentStatus);
