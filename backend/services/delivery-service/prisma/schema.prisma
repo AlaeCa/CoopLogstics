@@ -86,6 +86,7 @@ model Incident {
   description     String?
   dateSignalement DateTime       @default(now()) @map("date_signalement")
   statut          StatutIncident @default(OUVERT)
+  signalePar      String?        @map("signale_par")
 
   livraison Livraison? @relation(fields: [livraisonId], references: [id], onDelete: SetNull)
 

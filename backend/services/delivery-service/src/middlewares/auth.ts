@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { Role } from '../auth/roles';
 import { hasAnyRole, verifyAccessToken, type AuthUser } from '../auth/verify-token';
 import { AppError } from '../errors/app-error';
@@ -31,4 +31,11 @@ export function requireRole(...roles: Role[]): RequestHandler {
     }
     next();
   };
+}
+
+export function currentUser(req: Request): AuthUser {
+  if (!req.user) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Utilisateur non authentifié');
+  }
+  return req.user;
 }

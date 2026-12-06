@@ -61,7 +61,7 @@ describe('POST /deliveries/:id/proofs', () => {
 
   beforeAll(async () => {
     api = await apiAs(app, 'PLATEFORME_ADMIN');
-  });  
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();

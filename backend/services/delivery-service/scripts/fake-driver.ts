@@ -30,6 +30,10 @@ socket.once('connect', () => {
   }, 2000);
 });
 
+socket.on('notification', (notification: { type: string; message: string }) => {
+  console.log(`🔔 Notification ${notification.type} : ${notification.message}`);
+});
+
 socket.on('connect_error', (err) => {
   console.error('Connexion impossible :', err.message);
 });

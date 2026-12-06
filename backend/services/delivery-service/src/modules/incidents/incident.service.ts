@@ -4,6 +4,7 @@ import { ROUTING_KEYS } from '../../messaging/events';
 import { publishEvent } from '../../messaging/publisher';
 import { emitToTournee } from '../../realtime/io';
 import { getDeliveryById } from '../deliveries/delivery.service';
+import { notify } from '../notifications/notification.service';
 import { incidentRepository } from './incident.repository';
 import type { CreateIncidentInput, ListIncidentsQuery } from './incident.schemas';
 import { canTransitionIncident } from './incident.transitions';
@@ -12,7 +13,11 @@ const STATUTS_OUVERTS: StatutLivraison[] = ['EN_ATTENTE', 'EN_COURS'];
 
 export const INCIDENT_REPORTED_EVENT = 'incident:reported';
 
-export async function reportIncident(livraisonId: number, input: CreateIncidentInput) {
+export async function reportIncident(
+  livraisonId: number,
+  input: CreateIncidentInput,
+  signalePar: string,
+) {
   const livraison = await getDeliveryById(livraisonId);
 
   if (!STATUTS_OUVERTS.includes(livraison.statut)) {
@@ -27,6 +32,7 @@ export async function reportIncident(livraisonId: number, input: CreateIncidentI
     livraisonId,
     type: input.type,
     description: input.description,
+    signalePar,
   });
 
   const tourneeId = livraison.tourneeId.toString();
@@ -82,5 +88,21 @@ export async function updateIncidentStatus(id: number, statut: StatutIncident) {
     });
   }
 
+  if (updated.signalePar) {
+    await notifyReporter(updated.signalePar, updated.id, updated.statut);
+  }
+
   return updated;
+}
+
+async function notifyReporter(utilisateurId: string, incidentId: number, statut: StatutIncident) {
+  try {
+    await notify({
+      utilisateurId,
+      type: 'INCIDENT',
+      message: `Votre incident n°${incidentId} est maintenant ${statut}`,
+    });
+  } catch (err) {
+    console.error(`Notification de l'incident ${incidentId} impossible :`, err);
+  }
 }

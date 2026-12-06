@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { currentUser } from '../../middlewares/auth';
 import { deliveryIdSchema } from '../deliveries/delivery.schemas';
 import {
   createIncidentSchema,
@@ -12,7 +13,7 @@ export async function reportIncident(req: Request, res: Response) {
   const { id } = deliveryIdSchema.parse(req.params);
   const input = createIncidentSchema.parse(req.body);
 
-  res.status(201).json(await service.reportIncident(id, input));
+  res.status(201).json(await service.reportIncident(id, input, currentUser(req).sub));
 }
 
 export async function listIncidentsForDelivery(req: Request, res: Response) {
