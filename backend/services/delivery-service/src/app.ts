@@ -4,6 +4,7 @@ import { errorHandler } from './middlewares/error-handler';
 import { proofRouter } from './modules/proofs/proof.routes';
 import path from 'node:path';
 import { trackingRouter } from './modules/tracking/tracking.routes';
+import { deliveryIncidentRouter, incidentRouter } from './modules/incidents/incident.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -17,6 +18,8 @@ export function createApp(): Express {
 
   app.use('/deliveries', deliveryRouter);
   app.use('/deliveries/:id/proofs', proofRouter);
+  app.use('/deliveries/:id/incidents', deliveryIncidentRouter);
+  app.use('/incidents', incidentRouter);
   app.use('/tracking/tournees/:tourneeId/positions', trackingRouter);
 
   app.use((_req, res) => {
