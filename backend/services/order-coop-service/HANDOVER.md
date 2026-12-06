@@ -106,3 +106,9 @@ Parcours local avec PostgreSQL 5436, Keycloak 8180, Eureka 8761, Gateway 8080, O
 2. Delivery PR #11 exécuté à partir d’une copie temporaire du commit 104e798 avec ses migrations Prisma. POST commande 3 : 201. Affectation de tournée 8303 produite par le pilote de test, reçue par Order ET Delivery. Delivery a créé la livraison 1. PATCH /deliveries/1/status : 200, véritable publication delivery.status.changed. GET /api/commandes/3/suivi via Gateway : 200, tournée 8303, livraison 1, EN_COURS. Même événement réémis : une entrée de déduplication. Lecture depuis la coopérative 2 : 404.
 
 Pour reproduire le deuxième parcours, préparer une commande avec le membre A, démarrer Delivery PR #11 sur sa propre base et le même vhost, puis publier sur route.assigned un objet avec eventId unique, tourneeId et commandeIds contenant la commande créée. Lire GET /deliveries?tourneeId={id}, envoyer {"statut":"EN_COURS"} sur PATCH /deliveries/{livraisonId}/status et relire le suivi avec le JWT du membre A. La queue d’observation doit être liée avant la publication pour inspecter un message. Aucun producteur Tournée, abonné Simulation ni événement Cost Allocation finalisé n’a été présenté comme existant.
+
+## Phase 9 — passation
+
+Sur 8c32271, V4 ajoute la décision et les justificatifs privés en PostgreSQL. Détails des endpoints dans README et des arbitrages dans CDC-COVERAGE. Maven Wrapper clean verify : Order 86, Gateway 3, zéro échec, erreur ou ignoré. La suite inclut PostgreSQL et RabbitMQ Testcontainers, un rollback forcé du stockage et un serveur Delivery simulé pour la lecture des preuves.
+
+Démonstration réelle PKCE sur Gateway 8080, Order 18084, base dédiée phase9_docs_demo : commande 201, réclamation 201, PNG 201, téléchargement 200 identique octet pour octet, autre coopérative 404. Synthèse 200 : une commande et aucune part finalisée. Pour un rejet, fournir un motif. Les anciennes décisions sans auteur ni date ne sont pas reconstituées.

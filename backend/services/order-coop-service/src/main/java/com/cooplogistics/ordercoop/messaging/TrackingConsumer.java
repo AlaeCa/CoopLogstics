@@ -59,6 +59,7 @@ public class TrackingConsumer {
         else{
             if(old.routeTime!=null && time.isBefore(old.routeTime) || old.deliveryTime!=null && time.isBefore(old.deliveryTime))return;
             require(old.route==route && (old.delivery==null || old.delivery==delivery));
+            if("LIVREE".equals(old.status) || "ECHEC".equals(old.status))require(status.equals(old.status));
             if(old.deliveryTime!=null && time.isEqual(old.deliveryTime)){require(status.equals(old.status));return;}
         }
         db.update("update order_tracking set livraison_id=?,statut_livraison=?,delivery_at=?,synced_at=clock_timestamp() where commande_id=?",delivery,status,time,order);

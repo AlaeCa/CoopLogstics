@@ -33,7 +33,7 @@ public class CooperativeDossier {
     }
     public enum Decision {RESOLUE,REJETEE}
     public record Windows(@NotNull OffsetDateTime collecteDebut,@NotNull OffsetDateTime collecteFin,@NotNull OffsetDateTime livraisonDebut,@NotNull OffsetDateTime livraisonFin){}
-    private long scope(Long coop){auth.requireRole("MEMBRE_COOP","ADMIN_COOP");return auth.requireCooperative(coop);}
+    public long scope(Long coop){auth.requireRole("MEMBRE_COOP","ADMIN_COOP");return auth.requireCooperative(coop);}
     private Commande order(long id,long coop){return orders.findByIdAndCooperative_Id(id,coop).orElseThrow(()->ApiException.notFound("Commande"));}
     @Transactional public Claim open(Long coop,ClaimInput input){
         var r=new Reclamation();r.setCommande(order(input.commandeId(),scope(coop)));r.setType(input.type());r.setDescription(input.description());r.setStatut("OUVERTE");
@@ -46,11 +46,13 @@ public class CooperativeDossier {
         var found=statut==null?claims.findByCommande_Cooperative_Id(tenant,page):claims.findByCommande_Cooperative_IdAndStatut(tenant,statut,page);
         return PageResponse.from(found.map(Claim::of));
     }
-    @Transactional public Claim decide(Long coop,long id,Decision decision){
+    @Transactional public Claim decide(Long coop,long id,Decision decision,String motif){
         long tenant=scope(coop);auth.requireOwnCooperativeAdministration(tenant);
+        if(decision==Decision.REJETEE && (motif==null || motif.isBlank()))throw ApiException.badRequest("Motif de rejet obligatoire");
         if(db.update("update reclamation r set statut=? from commande c where r.id=? and c.id=r.commande_id and c.cooperative_id=? and r.statut='OUVERTE'",decision.name(),id,tenant)==0){
             lookup(id,tenant);throw ApiException.conflict("Réclamation déjà traitée ou statut historique");
         }
+        db.update("insert into reclamation_decision(reclamation_id,statut,motif,auteur) values(?,?,?,?)",id,decision.name(),motif,auth.subject());
         return Claim.of(lookup(id,tenant));
     }
     public Bill bill(Long coop,long id){

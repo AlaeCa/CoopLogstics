@@ -489,3 +489,11 @@ Management est disponible sur http://127.0.0.1:15673 ; ORDER_RABBIT_UI_PORT perm
 Simulation doit lier sa queue durable à order.created sur cooplogistics.events. Pour une démonstration sans Simulation, créer explicitement une queue durable demo.phase8.simulation et son binding depuis Management. Vérifier state, attempts et last_error dans order_outbox. Une route absente donne UNROUTED et PENDING ; après la création du binding, le publisher reprend automatiquement. Les DLQ sont inspectables depuis le même écran.
 
 Le GET /api/commandes/{id}/suivi conserve son contrôle coopératif et ajoute livraisonId et derniereSynchronisation. tourneeId et statutLivraison sont alimentés par la projection PostgreSQL. Les contrats JSON et les règles de reprise se trouvent dans [ADR 008](docs/ADR-008-rabbitmq.md).
+
+## Phase 9 — documents et synthèse
+
+Sous /api, POST et GET reclamations/{id}/justificatifs déposent (champ multipart fichier) et listent les pièces ; GET reclamations/{id}/justificatifs/{uuid} télécharge les octets en pièce jointe. Limite 1 Mio, PDF/JPEG/PNG lus par un parseur. Le stockage local privé utilise PostgreSQL via JustificatifStorage : contenu et métadonnées partagent la transaction. Les noms clients ne deviennent jamais des chemins. Le contrôle de format ne remplace pas un antivirus.
+
+PATCH reclamations/{id}/statut accepte statut et motif (requis pour REJETEE, facultatif pour RESOLUE pour compatibilité). GET reclamations/{id}/decision retourne la trace des nouvelles décisions. GET factures/{id}/document fournit un export JSON de la facture enregistrée ; GET factures/synthese agrège les dernières révisions de parts finalisées par devise ; GET factures/ventilation/{tourneeId} prévisualise le prorata MAD sur les poids des commandes rattachées. Une part absente donne 404, une commande déjà facturée ou une part ambiguë donne 409.
+
+GET commandes/{id}/documents-livraison lit les preuves existantes de Delivery après vérification de la coopérative et du couple commande/tournée. Configurer DELIVERY_INTERNAL_URI pour le service interne (défaut http://127.0.0.1:8094). Les URL signées restent gérées par Delivery ; Order renvoie une réponse sans cache.

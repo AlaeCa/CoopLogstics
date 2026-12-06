@@ -16,4 +16,4 @@ Base de travail feat/order-coop-api à c705f42. La consultation de origin/main (
 
 Valider avec chaque responsable les rôles, les méthodes et la propriété des ressources avant ouverture de ses routes. L’exposition publique de Delivery, du parc véhicule, des données chauffeur, des tournées, simulations et répartitions est fermée par la règle de refus par défaut. Aucun consommateur externe ne doit disposer d’un accès direct aux services internes dans l’environnement cible.
 
-Les futurs événements restent OrderCreated, RouteAssigned, DeliveryStatusChanged et CostAllocationFinalized. Avant Kafka, convenir avec Delivery du transport et de l’émetteur de référence pour éviter une double consommation avec RabbitMQ. L’outbox transactionnelle, la clé de partition, la version du schéma, la déduplication par eventId et la projection du suivi doivent être traitées ensemble dans la phase dédiée.
+RabbitMQ est le broker commun. Voir [ADR 008](../order-coop-service/docs/ADR-008-rabbitmq.md) pour les quatre contrats, la déduplication et le suivi.

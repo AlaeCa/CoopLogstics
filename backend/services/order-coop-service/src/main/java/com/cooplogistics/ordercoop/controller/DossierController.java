@@ -19,9 +19,9 @@ public class DossierController {
     public Claim claim(@RequestParam(required=false) Long cooperativeId,@PathVariable long id){return service.claim(cooperativeId,id);}
     @GetMapping("/reclamations")
     public PageResponse<Claim> claims(@RequestParam(required=false) Long cooperativeId,@RequestParam(required=false) String statut,@RequestParam(defaultValue="0") @Min(0) int page,@RequestParam(defaultValue="20") @Min(1) @Max(100) int size){return service.claims(cooperativeId,statut,page(page,size));}
-    public record Treatment(@NotNull Decision statut){}
+    public record Treatment(@NotNull Decision statut,@Size(max=1000) String motif){}
     @PatchMapping("/reclamations/{id}/statut")
-    public Claim decide(@RequestParam(required=false) Long cooperativeId,@PathVariable long id,@Valid @RequestBody Treatment input){return service.decide(cooperativeId,id,input.statut());}
+    public Claim decide(@RequestParam(required=false) Long cooperativeId,@PathVariable long id,@Valid @RequestBody Treatment input){return service.decide(cooperativeId,id,input.statut(),input.motif());}
     @GetMapping("/factures/{id}")
     public Bill bill(@RequestParam(required=false) Long cooperativeId,@PathVariable long id){return service.bill(cooperativeId,id);}
     @GetMapping("/factures")

@@ -94,5 +94,10 @@ class EventWorkflowTests {
         emit(RabbitTopology.DELIVERY,"{}");
         assertThat(rabbit.receive(RabbitTopology.DELIVERY_QUEUE+".dlq",15000)).isNotNull();
         waitFor("select count(*) from order_processed_event","3");
+        emit(RabbitTopology.DELIVERY,status.replace("status-test","late-regression").replace("10:00:00","11:00:00").replace("LIVREE","EN_COURS"));
+        assertThat(rabbit.receive(RabbitTopology.DELIVERY_QUEUE+".dlq",15000)).isNotNull();
+        waitFor("select statut_livraison from order_tracking where commande_id=10","LIVREE");
+        emit(RabbitTopology.ROUTE,"{\"eventId\":\"new-route\",\"tourneeId\":12,\"commandeIds\":[10],\"occurredAt\":\"2026-12-05T12:00:00Z\"}");
+        waitFor("select count(*) from order_tracking where commande_id=10 and tournee_id=12 and livraison_id is null","1");
     }
 }
