@@ -1,4 +1,4 @@
-import request from 'supertest';
+import { apiAs, type Api } from '../helpers/auth';
 import { createApp } from '../../src/app';
 import { deliveryRepository } from '../../src/modules/deliveries/delivery.repository';
 import { proofRepository } from '../../src/modules/proofs/proof.repository';
@@ -57,6 +57,11 @@ const fakeJpeg = Buffer.from('fausse image');
 
 describe('POST /deliveries/:id/proofs', () => {
   const app = createApp();
+  let api: Api;
+
+  beforeAll(async () => {
+    api = await apiAs(app, 'PLATEFORME_ADMIN');
+  });  
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -72,7 +77,7 @@ describe('POST /deliveries/:id/proofs', () => {
     proofs.create.mockResolvedValue(preuve);
     signUrl.mockResolvedValue('http://minio/lien-signe');
 
-    const res = await request(app)
+    const res = await api
       .post('/deliveries/1/proofs')
       .field('latitude', '33.57')
       .field('longitude', '-7.59')
@@ -93,7 +98,7 @@ describe('POST /deliveries/:id/proofs', () => {
   });
 
   it('répond 400 sans photo ni signature', async () => {
-    const res = await request(app)
+    const res = await api
       .post('/deliveries/1/proofs')
       .field('latitude', '33.57')
       .field('longitude', '-7.59');
@@ -106,7 +111,7 @@ describe('POST /deliveries/:id/proofs', () => {
   it('répond 409 si la livraison n’est pas EN_COURS', async () => {
     deliveries.findById.mockResolvedValue({ ...livraisonEnCours, statut: 'EN_ATTENTE' });
 
-    const res = await request(app)
+    const res = await api
       .post('/deliveries/1/proofs')
       .field('latitude', '33.57')
       .field('longitude', '-7.59')
@@ -118,7 +123,7 @@ describe('POST /deliveries/:id/proofs', () => {
   });
 
   it('refuse un fichier qui n’est pas une image', async () => {
-    const res = await request(app)
+    const res = await api
       .post('/deliveries/1/proofs')
       .field('latitude', '33.57')
       .field('longitude', '-7.59')
@@ -129,7 +134,7 @@ describe('POST /deliveries/:id/proofs', () => {
   });
 
   it('refuse une latitude impossible', async () => {
-    const res = await request(app)
+    const res = await api
       .post('/deliveries/1/proofs')
       .field('latitude', '200')
       .field('longitude', '-7.59')

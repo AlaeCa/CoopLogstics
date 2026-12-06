@@ -1,4 +1,4 @@
-import request from 'supertest';
+import { apiAs, type Api } from '../helpers/auth';
 import { createApp } from '../../src/app';
 import { publishEvent } from '../../src/messaging/publisher';
 import { deliveryRepository } from '../../src/modules/deliveries/delivery.repository';
@@ -58,6 +58,11 @@ const incident = {
 
 describe('Incidents', () => {
   const app = createApp();
+  let api: Api;
+
+  beforeAll(async () => {
+    api = await apiAs(app, 'PLATEFORME_ADMIN');
+  });  
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -66,7 +71,7 @@ describe('Incidents', () => {
       deliveries.findById.mockResolvedValue(livraison);
       incidents.create.mockResolvedValue(incident);
 
-      const res = await request(app)
+      const res = await api
         .post('/deliveries/1/incidents')
         .send({ type: 'CLIENT_ABSENT', description: '  Personne au 3e étage  ' });
 
@@ -85,7 +90,7 @@ describe('Incidents', () => {
     });
 
     it('refuse un type inconnu (400)', async () => {
-      const res = await request(app).post('/deliveries/1/incidents').send({ type: 'METEO' });
+      const res = await api.post('/deliveries/1/incidents').send({ type: 'METEO' });
 
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('VALIDATION_ERROR');
@@ -95,7 +100,7 @@ describe('Incidents', () => {
     it('renvoie 404 si la livraison n’existe pas', async () => {
       deliveries.findById.mockResolvedValue(null);
 
-      const res = await request(app).post('/deliveries/99/incidents').send({ type: 'AUTRE' });
+      const res = await api.post('/deliveries/99/incidents').send({ type: 'AUTRE' });
 
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('DELIVERY_NOT_FOUND');
@@ -104,7 +109,7 @@ describe('Incidents', () => {
     it('refuse un incident sur une livraison terminée (409)', async () => {
       deliveries.findById.mockResolvedValue({ ...livraison, statut: 'LIVREE' });
 
-      const res = await request(app).post('/deliveries/1/incidents').send({ type: 'AUTRE' });
+      const res = await api.post('/deliveries/1/incidents').send({ type: 'AUTRE' });
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('DELIVERY_CLOSED');
@@ -116,7 +121,7 @@ describe('Incidents', () => {
     it('filtre par statut', async () => {
       incidents.findMany.mockResolvedValue([incident]);
 
-      const res = await request(app).get('/incidents?statut=OUVERT');
+      const res = await api.get('/incidents?statut=OUVERT');
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveLength(1);
@@ -129,7 +134,7 @@ describe('Incidents', () => {
       incidents.findById.mockResolvedValue(incident);
       incidents.updateStatus.mockResolvedValue({ ...incident, statut: 'RESOLU' });
 
-      const res = await request(app).patch('/incidents/5/status').send({ statut: 'RESOLU' });
+      const res = await api.patch('/incidents/5/status').send({ statut: 'RESOLU' });
 
       expect(res.status).toBe(200);
       expect(res.body.statut).toBe('RESOLU');
@@ -142,7 +147,7 @@ describe('Incidents', () => {
     it('refuse de rouvrir un incident résolu (409)', async () => {
       incidents.findById.mockResolvedValue({ ...incident, statut: 'RESOLU' });
 
-      const res = await request(app).patch('/incidents/5/status').send({ statut: 'OUVERT' });
+      const res = await api.patch('/incidents/5/status').send({ statut: 'OUVERT' });
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('INVALID_STATUS_TRANSITION');
@@ -152,7 +157,7 @@ describe('Incidents', () => {
     it('renvoie 404 pour un incident inconnu', async () => {
       incidents.findById.mockResolvedValue(null);
 
-      const res = await request(app).patch('/incidents/42/status').send({ statut: 'RESOLU' });
+      const res = await api.patch('/incidents/42/status').send({ statut: 'RESOLU' });
 
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('INCIDENT_NOT_FOUND');

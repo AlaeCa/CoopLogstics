@@ -1,4 +1,4 @@
-import request from 'supertest';
+import { apiAs, type Api } from '../helpers/auth';
 import { createApp } from '../../src/app';
 import { emitToTournee } from '../../src/realtime/io';
 import { positionCache } from '../../src/modules/tracking/tracking.cache';
@@ -42,13 +42,18 @@ const positionDto = {
 
 describe('Suivi GPS (REST)', () => {
   const app = createApp();
+  let api: Api;
+
+  beforeAll(async () => {
+    api = await apiAs(app, 'CHAUFFEUR');
+  });
 
   beforeEach(() => jest.clearAllMocks());
 
   it('POST enregistre la position, la met en cache et la diffuse', async () => {
     repo.create.mockResolvedValue(positionEnBase);
 
-    const res = await request(app)
+    const res = await api
       .post('/tracking/tournees/8/positions')
       .send({ latitude: 33.57, longitude: -7.59 });
 
@@ -60,7 +65,7 @@ describe('Suivi GPS (REST)', () => {
   });
 
   it('POST refuse une latitude hors limites (400)', async () => {
-    const res = await request(app)
+    const res = await api
       .post('/tracking/tournees/8/positions')
       .send({ latitude: 120, longitude: -7.59 });
 
@@ -72,7 +77,7 @@ describe('Suivi GPS (REST)', () => {
   it('GET /latest lit Redis sans toucher la base (cache hit)', async () => {
     cache.get.mockResolvedValue(positionDto);
 
-    const res = await request(app).get('/tracking/tournees/8/positions/latest');
+    const res = await api.get('/tracking/tournees/8/positions/latest');
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(positionDto);
@@ -83,7 +88,7 @@ describe('Suivi GPS (REST)', () => {
     cache.get.mockResolvedValue(null);
     repo.findLastByTournee.mockResolvedValue(positionEnBase);
 
-    const res = await request(app).get('/tracking/tournees/8/positions/latest');
+    const res = await api.get('/tracking/tournees/8/positions/latest');
 
     expect(res.status).toBe(200);
     expect(repo.findLastByTournee).toHaveBeenCalledWith(8n);
@@ -94,7 +99,7 @@ describe('Suivi GPS (REST)', () => {
     cache.get.mockResolvedValue(null);
     repo.findLastByTournee.mockResolvedValue(null);
 
-    const res = await request(app).get('/tracking/tournees/8/positions/latest');
+    const res = await api.get('/tracking/tournees/8/positions/latest');
 
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('POSITION_NOT_FOUND');
@@ -103,7 +108,7 @@ describe('Suivi GPS (REST)', () => {
   it("GET renvoie l'historique avec la limite demandée", async () => {
     repo.findHistory.mockResolvedValue([positionEnBase]);
 
-    const res = await request(app).get('/tracking/tournees/8/positions?limit=10');
+    const res = await api.get('/tracking/tournees/8/positions?limit=10');
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual([positionDto]);
@@ -111,7 +116,7 @@ describe('Suivi GPS (REST)', () => {
   });
 
   it('refuse un identifiant de tournée invalide (400)', async () => {
-    const res = await request(app).get('/tracking/tournees/abc/positions');
+    const res = await api.get('/tracking/tournees/abc/positions');
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');

@@ -1,9 +1,15 @@
 import { Router } from 'express';
+import { GESTIONNAIRES, ROLES } from '../../auth/roles';
+import { requireRole } from '../../middlewares/auth';
 import * as controller from './delivery.controller';
 
 export const deliveryRouter = Router();
 
-deliveryRouter.post('/', controller.createDelivery);
+deliveryRouter.post('/', requireRole(ROLES.SERVICE, ...GESTIONNAIRES), controller.createDelivery);
 deliveryRouter.get('/', controller.listDeliveries);
 deliveryRouter.get('/:id', controller.getDelivery);
-deliveryRouter.patch('/:id/status', controller.updateDeliveryStatus);
+deliveryRouter.patch(
+  '/:id/status',
+  requireRole(ROLES.CHAUFFEUR, ...GESTIONNAIRES),
+  controller.updateDeliveryStatus,
+);

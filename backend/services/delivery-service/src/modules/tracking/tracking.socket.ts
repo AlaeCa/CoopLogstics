@@ -4,6 +4,8 @@ import { AppError } from '../../errors/app-error';
 import { tourneeRoom } from '../../realtime/io';
 import { gpsUpdateSchema, tourneeIdSchema } from './tracking.schemas';
 import * as service from './tracking.service';
+import { ROLES } from '../../auth/roles';
+import { hasAnyRole } from '../../auth/verify-token';
 
 type AckResponse =
   { ok: true; data: unknown } | { ok: false; code: string; message: string; details?: unknown };
@@ -56,6 +58,11 @@ export function registerTrackingHandlers(socket: Socket): void {
 
   socket.on(
     'gps:update',
-    handler(gpsUpdateSchema, (position) => service.recordPosition(position)),
+    handler(gpsUpdateSchema, (position) => {
+      if (!hasAnyRole(socket.data.user, [ROLES.CHAUFFEUR])) {
+        throw new AppError(403, 'FORBIDDEN', 'Seul un chauffeur peut envoyer sa position');
+      }
+      return service.recordPosition(position);
+    }),
   );
 }

@@ -5,6 +5,7 @@ import { proofRouter } from './modules/proofs/proof.routes';
 import path from 'node:path';
 import { trackingRouter } from './modules/tracking/tracking.routes';
 import { deliveryIncidentRouter, incidentRouter } from './modules/incidents/incident.routes';
+import { authenticate } from './middlewares/auth';
 
 export function createApp(): Express {
   const app = express();
@@ -15,6 +16,10 @@ export function createApp(): Express {
   app.get('/health', (_req, res) => {
     res.status(200).json({ status: 'UP', service: 'delivery-service' });
   });
+
+  app.use(authenticate);
+
+  app.use('/deliveries', deliveryRouter);
 
   app.use('/deliveries', deliveryRouter);
   app.use('/deliveries/:id/proofs', proofRouter);

@@ -5,4 +5,5 @@ module.exports = {
   roots: ['<rootDir>/tests'],
   collectCoverageFrom: ['src/**/*.ts', '!src/server.ts'],
   setupFiles: ['<rootDir>/tests/setup-env.ts'],
+  setupFilesAfterEnv: ['<rootDir>/tests/setup-auth.ts'],
 };
