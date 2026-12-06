@@ -443,7 +443,7 @@ Calculer POST /api/repartitions-cout/tournee/{id}/calculer avec {"methode":"PROR
 
 Proposition à valider : consentement de chaque coopérative sur une sélection de commandes avec expiration, audience Order et permission limitée à l’export pour l’orchestrateur. Les rôles actuels restent MEMBRE_COOP, ADMIN_COOP, SERVICE_TECHNIQUE et PLATEFORME_ADMIN. La contrainte UNIQUE(tournee_id, commande_id) laisse une course entre affectations sur deux tournées. Le responsable Tournée doit arbitrer la sérialisation par commande. La facturation attend la règle de ventilation des parts agrégées et la devise.
 
-Kafka reste une proposition : OrderCreated (Order, clé commandeId), RouteAssigned (Tournée, clé commandeId), DeliveryStatusChanged (Delivery, clé commandeId), CostAllocationFinalized (Cost Allocation, clé tourneeId, sous réserve de finalisation métier). Topics respectifs cooplogistics.orders.v1, cooplogistics.route-assignments.v1, cooplogistics.deliveries.v1 et cooplogistics.cost-allocations.v1. Enveloppe JSON v1 : eventId UUID, eventType, schemaVersion, occurredAt UTC, aggregateVersion et data. IDs décimaux en chaînes. Utiliser une Transactional Outbox, une déduplication transactionnelle par consommateur et eventId, des retries bornés et un Dead Letter Topic pour les échecs persistants.
+La décision RabbitMQ, les routing keys et les garanties de traitement sont décrites dans [ADR 008](docs/ADR-008-rabbitmq.md).
 
 ## Phase 6 — import, dossiers et suivi
 
@@ -466,3 +466,26 @@ Configurer ORDER_COOP_GEO_ENDPOINT avec l’URL /search d’une instance privée
 La passerelle écoute sur 8080 et résout Order dans Eureka. Pour reproduire le démarrage PostgreSQL sur 5436, définir ORDER_COOP_DB_PORT=5436 avec ORDER_COOP_DB_USERNAME et ORDER_COOP_DB_PASSWORD, ou fournir les trois variables SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME et SPRING_DATASOURCE_PASSWORD. Le Compose historique conserve son défaut 5435. Le profil discovery enregistre Order sous son nom logique ; configserver reste facultatif.
 
 [Procédure complète, ports et matrice RBAC](../api-gateway/README.md) · [Résultats HTTP de la démonstration](../api-gateway/HANDOVER.md)
+
+## Phase 8 — RabbitMQ
+
+Le profil autonome écrit les événements dans PostgreSQL sans tenter de les publier. Activer le profil events pour lancer le publisher et les deux listeners. Associer discovery à events pour utiliser Gateway. Configurer Database, Keycloak et Eureka comme en phase 7. V3 est additive et les données historiques ne sont pas rejouées.
+
+Avec un broker partagé, définir ORDER_RABBIT_HOST, ORDER_RABBIT_PORT (défaut 5672), ORDER_RABBIT_VHOST (défaut /), ORDER_RABBIT_USER et ORDER_RABBIT_PASSWORD. Pour un poste sans broker, depuis le répertoire du service :
+
+```powershell
+$credential = Get-Credential -Message 'Identité RabbitMQ locale à créer sur volume neuf ou identité existante'
+$env:ORDER_RABBIT_USER = $credential.UserName
+$env:ORDER_RABBIT_PASSWORD = $credential.GetNetworkCredential().Password
+$env:ORDER_RABBIT_HOST = '127.0.0.1'
+$env:ORDER_RABBIT_PORT = '5673'
+docker compose -f compose.rabbit.yaml up -d
+$env:SPRING_PROFILES_ACTIVE = 'discovery,events'
+.\mvnw.cmd spring-boot:run
+```
+
+Management est disponible sur http://127.0.0.1:15673 ; ORDER_RABBIT_UI_PORT permet de changer ce port. Les identifiants d’initialisation sont utilisés sur un volume neuf. Conserver ce volume au redémarrage. L’Actuator health du profil events inclut RabbitMQ. Le profil autonome exclut cet indicateur pour rester opérationnel sans broker.
+
+Simulation doit lier sa queue durable à order.created sur cooplogistics.events. Pour une démonstration sans Simulation, créer explicitement une queue durable demo.phase8.simulation et son binding depuis Management. Vérifier state, attempts et last_error dans order_outbox. Une route absente donne UNROUTED et PENDING ; après la création du binding, le publisher reprend automatiquement. Les DLQ sont inspectables depuis le même écran.
+
+Le GET /api/commandes/{id}/suivi conserve son contrôle coopératif et ajoute livraisonId et derniereSynchronisation. tourneeId et statutLivraison sont alimentés par la projection PostgreSQL. Les contrats JSON et les règles de reprise se trouvent dans [ADR 008](docs/ADR-008-rabbitmq.md).

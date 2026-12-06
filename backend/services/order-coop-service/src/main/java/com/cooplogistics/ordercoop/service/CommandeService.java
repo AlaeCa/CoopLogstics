@@ -1,5 +1,6 @@
 package com.cooplogistics.ordercoop.service;
 import com.cooplogistics.ordercoop.security.CooperativeAuthorizationService;
+import com.cooplogistics.ordercoop.messaging.OrderOutbox;
 import com.cooplogistics.ordercoop.dto.*;
 import com.cooplogistics.ordercoop.entity.*;
 import com.cooplogistics.ordercoop.exception.ApiException;
@@ -25,9 +26,11 @@ public class CommandeService {
     private final CooperativeAuthorizationService access;
     private final ReferenceGenerator references;
     private final CommandeStatusPolicy statuses;
+    private final OrderOutbox outbox;
     public CommandeService(CommandeRepository commandes, CooperativeRepository cooperatives,
             AdresseRepository adresses, ColisRepository colis, OrderCoopMapper mapper,
-            CooperativeAuthorizationService access, ReferenceGenerator references, CommandeStatusPolicy statuses) {
+            CooperativeAuthorizationService access, ReferenceGenerator references, CommandeStatusPolicy statuses, OrderOutbox outbox) {
+        this.outbox=outbox;
         this.commandes=commandes; this.cooperatives=cooperatives; this.adresses=adresses; this.colis=colis;
         this.mapper=mapper; this.access=access; this.references=references; this.statuses=statuses;
     }
@@ -48,6 +51,7 @@ public class CommandeService {
         commandes.saveAndFlush(value);
         List<Colis> parcels = request.colis().stream().map(item -> mapper.colis(item, value, references.colis())).toList();
         colis.saveAllAndFlush(parcels);
+        outbox.created(value.getId(),cooperativeAutorisee,poids,volume);
         return mapper.detail(value, parcels);
     }
     public PageResponse<CommandeSummary> list(Long cooperativeId, CommandeStatut statut, Pageable pageable) {

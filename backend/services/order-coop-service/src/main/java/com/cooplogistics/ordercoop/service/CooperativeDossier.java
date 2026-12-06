@@ -67,10 +67,13 @@ public class CooperativeDossier {
         db.update("insert into commande_creneau values(?,?,?,?,?) on conflict(commande_id) do update set collecte_debut=excluded.collecte_debut, collecte_fin=excluded.collecte_fin, livraison_debut=excluded.livraison_debut, livraison_fin=excluded.livraison_fin",id,w.collecteDebut(),w.collecteFin(),w.livraisonDebut(),w.livraisonFin());
         return w;
     }
-    public record Tracking(long commandeId,String reference,String statutCommande,Windows creneaux,Long tourneeId,String statutLivraison){}
+    public record Tracking(long commandeId,String reference,String statutCommande,Windows creneaux,Long tourneeId,String statutLivraison,Long livraisonId,OffsetDateTime derniereSynchronisation){}
     public Tracking tracking(Long coop,long id){
         var c=order(id,scope(coop));
         var windows=db.query("select collecte_debut,collecte_fin,livraison_debut,livraison_fin from commande_creneau where commande_id=?", (r,i)->new Windows(r.getObject(1,OffsetDateTime.class),r.getObject(2,OffsetDateTime.class),r.getObject(3,OffsetDateTime.class),r.getObject(4,OffsetDateTime.class)),id);
-        return new Tracking(id,c.getReference(),c.getStatut(),windows.stream().findFirst().orElse(null),null,null);
+        var slot=windows.stream().findFirst().orElse(null);
+        return db.query("select tournee_id,statut_livraison,livraison_id,synced_at from order_tracking where commande_id=?",
+            (r,i)->new Tracking(id,c.getReference(),c.getStatut(),slot,r.getLong(1),r.getString(2),r.getObject(3,Long.class),r.getObject(4,OffsetDateTime.class)),id)
+            .stream().findFirst().orElseGet(()->new Tracking(id,c.getReference(),c.getStatut(),slot,null,null,null,null));
     }
 }

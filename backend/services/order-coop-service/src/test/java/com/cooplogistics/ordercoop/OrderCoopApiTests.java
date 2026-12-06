@@ -137,9 +137,11 @@ class OrderCoopApiTests {
     void importsAreAtomicAndIdempotent(String format) throws Exception {
         String token=member(cooperativeId);
         String row="A,P1,"+adresseId+","+adresseId+",Carton,2.5,0.4,true,false";
+        long eventsBefore=count("order_outbox");
         long before=count("commande");
         var bad=upload(token,format,file(format,row,row.replace("A,P1","B,P2").replace("2.5","-1")));
         assertThat(bad.statusCode()).isEqualTo(400);assertThat(bad.body()).contains("Ligne 3");
+        assertThat(count("order_outbox")).isEqualTo(eventsBefore);
         assertThat(count("commande")).isEqualTo(before);
         assertThat(upload(token,format,file(format,row,row)).statusCode()).isEqualTo(400);
         byte[] valid=file(format,row,row.replace("P1","P2"));
@@ -148,6 +150,7 @@ class OrderCoopApiTests {
         assertThat(json.readTree(upload(token,format,valid).body()).get(0).get("created").asBoolean()).isFalse();
         assertThat(upload(token,format,file(format,row.replace("0.4","1.2"))).statusCode()).isEqualTo(409);
         assertThat(count("commande")).isEqualTo(before+1);
+        assertThat(count("order_outbox")).isEqualTo(eventsBefore+1);
         assertThat(upload(token,format,new byte[]{1,2,3}).statusCode()).isEqualTo(400);
     }
     @Test void claimsInvoicesAndWindowsRespectOwnership() throws Exception {

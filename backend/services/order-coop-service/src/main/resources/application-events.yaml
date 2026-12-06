@@ -1,0 +1,28 @@
+spring:
+  rabbitmq:
+    host: ${ORDER_RABBIT_HOST:127.0.0.1}
+    port: ${ORDER_RABBIT_PORT:5672}
+    virtual-host: ${ORDER_RABBIT_VHOST:/}
+    username: ${ORDER_RABBIT_USER}
+    password: ${ORDER_RABBIT_PASSWORD}
+    connection-timeout: 3s
+    requested-heartbeat: 20s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 8
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
+          initial-interval: 300ms
+          multiplier: 2
+          max-interval: 2s
+management:
+  health:
+    rabbit:
+      enabled: true
