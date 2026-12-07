@@ -1,0 +1,22 @@
+# Dépendances et builds locaux : reconstruits dans l'image
+node_modules
+dist
+coverage
+
+# Secrets : jamais dans l'image
+.env
+.env.*
+!.env.example
+
+# Inutile pour faire tourner le service
+tests
+scripts
+*.md
+.git
+.gitignore
+.gitattributes
+.prettierrc
+eslint.config.mjs
+jest.config.js
+Dockerfile
+.dockerignore
