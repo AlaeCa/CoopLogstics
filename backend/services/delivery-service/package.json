@@ -53,5 +53,12 @@
     "tsx": "^4.23.15",
     "typescript": "5.9",
     "typescript-eslint": "^8.73.0"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "^8.23.0"
+    },
+    "effect": "^3.22.1",
+    "deepmerge-ts": "^8.0.2"
   }
 }

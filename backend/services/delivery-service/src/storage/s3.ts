@@ -8,14 +8,12 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../config/env';
 
+// En local (SeaweedFS) : endpoint + clés. Sur AWS : ni l'un ni l'autre,
+// le SDK utilise le rôle IAM de la tâche ECS.
 const s3 = new S3Client({
   region: env.s3Region,
-  endpoint: env.s3Endpoint,
-  forcePathStyle: true,
-  credentials: {
-    accessKeyId: env.s3AccessKey,
-    secretAccessKey: env.s3SecretKey,
-  },
+  ...(env.s3Endpoint ? { endpoint: env.s3Endpoint, forcePathStyle: true } : {}),
+  ...(env.s3Credentials ? { credentials: env.s3Credentials } : {}),
 });
 
 export async function ensureBucket(): Promise<void> {

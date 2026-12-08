@@ -15,13 +15,18 @@ RUN npm run build
 
 # ---------- 2. Migrations : image ponctuelle qui applique le schéma puis s'arrête ----------
 FROM build AS migrate
-CMD ["npx", "prisma", "migrate", "deploy"]
+USER node
+CMD ["node", "dist/db/migrate.js"]
 
 # ---------- 3. Runtime : image finale, légère et sans root ----------
 FROM base AS runtime
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+# npm n'est utile qu'à l'installation : on le retire de l'image finale
+# (son tar embarqué est vulnérable, et moins d'outils = moins de surface d'attaque).
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY public ./public

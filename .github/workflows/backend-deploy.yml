@@ -26,17 +26,23 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: backend-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      services: ${{ steps.filter.outputs.changes }}
+      services: ${{ steps.services.outputs.list }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
         with:
           filters: |
+            workflow:
+              - '.github/workflows/backend-deploy.yml'
             discovery:
               - 'backend/services/discovery/**'
             server-config:
@@ -58,19 +64,41 @@ jobs:
             delivery-service:
               - 'backend/services/delivery-service/**'
 
+      # Si le workflow lui-même change (ou lancement manuel), on vérifie tous les services.
+      - name: Services to process
+        id: services
+        env:
+          CHANGES: ${{ steps.filter.outputs.changes }}
+          ALL: ${{ steps.filter.outputs.workflow == 'true' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [ "$ALL" = "true" ]; then
+            LIST='["discovery","server-config","api-gateway","order-coop-service","chauffeur","vehicule","cost-allocation","tournee","simulation","delivery-service"]'
+          else
+            LIST=$(echo "$CHANGES" | jq -c 'map(select(. != "workflow"))')
+          fi
+          echo "list=$LIST" >> "$GITHUB_OUTPUT"
+          echo "Services: $LIST"
+
   ci-cd:
     needs: detect-changes
-    if: ${{ needs.detect-changes.outputs.services != '[]' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ needs.detect-changes.outputs.services != '[]' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        service: ${{ github.event_name == 'workflow_dispatch' && fromJson('["discovery","server-config","api-gateway","order-coop-service","chauffeur","vehicule","cost-allocation","tournee","simulation","delivery-service"]') || fromJson(needs.detect-changes.outputs.services) }}
+        service: ${{ fromJson(needs.detect-changes.outputs.services) }}
+
+    env:
+      SERVICE: ${{ matrix.service }}
+      ENV_NAME: ${{ github.event.inputs.environment || 'dev' }}
+      LOCAL_IMAGE: cooplogistics/${{ matrix.service }}:${{ github.sha }}
+      DEPLOY: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # ---------------------------------------------------------------- Build & tests
       - name: Setup Java 21 (Spring Boot services)
         if: matrix.service != 'delivery-service'
         uses: actions/setup-java@v4
@@ -78,6 +106,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           cache: 'maven'
+          cache-dependency-path: backend/services/${{ matrix.service }}/pom.xml
 
       - name: Setup Node.js 22 (delivery-service)
         if: matrix.service == 'delivery-service'
@@ -87,21 +116,54 @@ jobs:
           cache: 'npm'
           cache-dependency-path: backend/services/delivery-service/package-lock.json
 
-      - name: Test Spring Boot Service
+      # Maven du runner plutôt que ./mvnw : les scripts mvnw du dépôt ont des fins
+      # de ligne Windows (CRLF) et échouent sous Linux ("/bin/sh^M: bad interpreter").
+      - name: Build & test Spring Boot service
         if: matrix.service != 'delivery-service'
         working-directory: backend/services/${{ matrix.service }}
-        run: chmod +x mvnw && ./mvnw -B test
+        # 10 jobs en parallèle téléchargent depuis Maven Central, qui répond parfois
+        # 429 (Too Many Requests) : on réessaie plus longtemps avant d'abandonner.
+        run: >-
+          mvn -B -ntp verify
+          -Daether.connector.http.retryHandler.count=6
+          -Daether.connector.http.retryHandler.interval=10000
 
-      - name: Lint, Build & Test delivery-service
+      - name: Lint, typecheck, test & build delivery-service
         if: matrix.service == 'delivery-service'
         working-directory: backend/services/delivery-service
         run: |
           npm ci
+          npx prettier --check .
+          npm run lint
+          npm run typecheck
+          npm test -- --ci
           npm run build
-          npm test --if-present
+          npm audit --omit=dev --audit-level=high
 
+      # ---------------------------------------------------------------- Image + scan
+      # L'image est construite et scannée aussi sur les PR (avant le merge).
+      - name: Build Docker image
+        working-directory: backend/services/${{ matrix.service }}
+        run: |
+          if [ -f Dockerfile ]; then
+            docker build -t "$LOCAL_IMAGE" .
+          else
+            mvn -B -ntp spring-boot:build-image -DskipTests \
+              -Dspring-boot.build-image.imageName="$LOCAL_IMAGE"
+          fi
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+      # ---------------------------------------------------------------- Deploy (main / manuel)
       - name: Configure AWS credentials (OIDC)
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: env.DEPLOY == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -109,49 +171,86 @@ jobs:
 
       - name: Login to Amazon ECR
         id: ecr
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: env.DEPLOY == 'true'
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build Docker Image
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        working-directory: backend/services/${{ matrix.service }}
+      # Noms identiques à ceux de Terraform (modules registry et compute).
+      # Tag = SHA du commit uniquement : les dépôts ECR sont IMMUTABLE, "latest" ne
+      # peut être poussé qu'une seule fois.
+      - name: Push image to ECR
+        if: env.DEPLOY == 'true'
         env:
-          ENV_NAME: ${{ github.event.inputs.environment || 'dev' }}
           ECR_REG: ${{ steps.ecr.outputs.registry }}
         run: |
-          IMAGE="$ECR_REG/cooplogistics-${ENV_NAME}-${{ matrix.service }}:${{ github.sha }}"
-          if [ -f Dockerfile ]; then
-            docker build -t "$IMAGE" .
-          elif [ "${{ matrix.service }}" != "delivery-service" ]; then
-            ./mvnw -B spring-boot:build-image -DskipTests -Dspring-boot.build-image.imageName="$IMAGE"
-          else
-            echo "::error::Missing Dockerfile in backend/services/delivery-service"
+          PREFIX="cooplogistics-${ENV_NAME}"
+          REPOSITORY="$ECR_REG/$PREFIX/$SERVICE"
+          docker tag "$LOCAL_IMAGE" "$REPOSITORY:$GITHUB_SHA"
+          docker push "$REPOSITORY:$GITHUB_SHA"
+          {
+            echo "REPOSITORY=$REPOSITORY"
+            echo "CLUSTER=$PREFIX-cluster"
+            echo "ECS_SERVICE=$PREFIX-$SERVICE"
+            echo "FAMILY=$PREFIX-$SERVICE"
+          } >> "$GITHUB_ENV"
+
+      - name: Download current task definition
+        if: env.DEPLOY == 'true'
+        run: |
+          aws ecs describe-task-definition --task-definition "$FAMILY" \
+            --query taskDefinition > task-definition.json
+
+      # delivery-service utilise Prisma : ses migrations tournent dans une tâche ECS
+      # ponctuelle AVANT le déploiement (les services Spring lancent Flyway au démarrage).
+      - name: Run Prisma migrations (delivery-service)
+        if: env.DEPLOY == 'true' && matrix.service == 'delivery-service'
+        working-directory: backend/services/delivery-service
+        run: |
+          MIGRATE_IMAGE="$REPOSITORY:$GITHUB_SHA-migrate"
+          docker build --target migrate -t "$MIGRATE_IMAGE" .
+          docker push "$MIGRATE_IMAGE"
+
+          jq --arg image "$MIGRATE_IMAGE" --arg family "$FAMILY-migrate" '
+            .family = $family
+            | .containerDefinitions[0].image = $image
+            | del(.containerDefinitions[0].healthCheck, .containerDefinitions[0].portMappings)
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                  .compatibilities, .registeredAt, .registeredBy)' \
+            "$GITHUB_WORKSPACE/task-definition.json" > migrate-task.json
+          MIGRATE_TD=$(aws ecs register-task-definition --cli-input-json file://migrate-task.json \
+            --query taskDefinition.taskDefinitionArn --output text)
+
+          NETWORK=$(aws ecs describe-services --cluster "$CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].networkConfiguration' --output json)
+          TASK=$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE \
+            --task-definition "$MIGRATE_TD" --network-configuration "$NETWORK" \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Migration task: $TASK"
+
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK"
+          EXIT_CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "::error::Prisma migration failed (exit $EXIT_CODE). See CloudWatch logs."
             exit 1
           fi
 
-      - name: Scan Image with Trivy
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: aquasecurity/trivy-action@0.28.0
+      - name: Render task definition with the new image
+        id: render
+        if: env.DEPLOY == 'true'
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          image-ref: '${{ steps.ecr.outputs.registry }}/cooplogistics-${{ github.event.inputs.environment || ''dev'' }}-${{ matrix.service }}:${{ github.sha }}'
-          format: 'table'
-          exit-code: '1'
-          ignore-unfixed: true
-          severity: 'CRITICAL'
+          task-definition: task-definition.json
+          container-name: ${{ matrix.service }}
+          image: ${{ env.REPOSITORY }}:${{ github.sha }}
 
-      - name: Push Image to ECR & Update ECS Service
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        env:
-          ENV_NAME: ${{ github.event.inputs.environment || 'dev' }}
-          ECR_REG: ${{ steps.ecr.outputs.registry }}
-        run: |
-          IMAGE="$ECR_REG/cooplogistics-${ENV_NAME}-${{ matrix.service }}:${{ github.sha }}"
-          IMAGE_LATEST="$ECR_REG/cooplogistics-${ENV_NAME}-${{ matrix.service }}:latest"
-          docker tag "$IMAGE" "$IMAGE_LATEST"
-          docker push "$IMAGE"
-          docker push "$IMAGE_LATEST"
-
-          aws ecs update-service \
-            --cluster "cooplogistics-${ENV_NAME}-cluster" \
-            --service "cooplogistics-${ENV_NAME}-${{ matrix.service }}" \
-            --force-new-deployment
+      # Rolling update + attente : le job échoue si les nouvelles tâches ne deviennent
+      # pas saines (au lieu d'un "--force-new-deployment" qui ne vérifie rien).
+      - name: Deploy to ECS and wait for stability
+        if: env.DEPLOY == 'true'
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          wait-for-service-stability: true
+          wait-for-minutes: 15
