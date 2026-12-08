@@ -39,12 +39,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION || 'eu-west-3' }}
-
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -54,21 +48,41 @@ jobs:
         working-directory: infra/terraform
         run: terraform fmt -check -recursive
 
-      - name: Terraform Init
-        run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+      - name: Terraform Validate (Offline)
+        run: |
+          terraform init -backend=false
+          terraform validate
 
-      - name: Terraform Validate
-        run: terraform validate
+      - name: Check AWS Configuration
+        id: aws_cfg
+        run: |
+          if [ -n "${{ vars.AWS_ROLE_ARN }}" ] && [ -n "${{ vars.TF_STATE_BUCKET }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              echo "::notice::Skipping AWS remote plan because AWS_ROLE_ARN or TF_STATE_BUCKET repository variable is not set yet."
+            else
+              echo "::error::Set AWS_ROLE_ARN and TF_STATE_BUCKET in GitHub Repository Variables (Settings -> Secrets and variables -> Actions -> Variables)."
+              exit 1
+            fi
+          fi
+
+      - name: Configure AWS credentials (OIDC)
+        if: steps.aws_cfg.outputs.configured == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-3' }}
+
+      - name: Terraform Init (Remote Backend)
+        if: steps.aws_cfg.outputs.configured == 'true'
+        run: terraform init -reconfigure -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
 
       - name: Terraform Plan
-        id: plan
+        if: steps.aws_cfg.outputs.configured == 'true'
         run: terraform plan -no-color -out=tfplan
-        continue-on-error: true
-
-      - name: Fail if Plan Failed
-        if: steps.plan.outcome == 'failure'
-        run: exit 1
 
       - name: Terraform Apply
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: steps.aws_cfg.outputs.configured == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: terraform apply -auto-approve tfplan
