@@ -1,0 +1,11 @@
+aws_region     = "eu-west-3"
+domain_name    = "cooplogistics.com"
+hosted_zone_id = "Z0123456789ABCDEF"
+image_tag      = "v1.0.0"
+alert_email    = "ops@cooplogistics.com"
+
+# Optional: deploy into an existing VPC & subnets (Terraform verifies DNS + AZs automatically)
+existing_vpc_id                 = "" # e.g. "vpc-0123456789abcdef0"
+existing_public_subnet_ids      = [] # e.g. ["subnet-aaa", "subnet-bbb"] (2 AZs for ALB)
+existing_private_app_subnet_ids = [] # e.g. ["subnet-ccc", "subnet-ddd"] (ECS, Redis, Amazon MQ)
+existing_private_db_subnet_ids  = [] # e.g. ["subnet-eee", "subnet-fff"] (RDS PostgreSQL)

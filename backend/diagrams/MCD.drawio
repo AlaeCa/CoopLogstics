@@ -1,0 +1,340 @@
+<mxfile host="app.diagrams.net" pages="6">
+  <diagram id="dskZqc7Qck9aLQjBbbJ1" name="General">
+    <mxGraphModel dx="2992" dy="1205" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Sup81YyuVr2htu1BKTxO-1" parent="1" style="text;html=1;fontSize=23;fontStyle=1;fontColor=#173F65;align=left;" value="CoopLogistics — Vue globale des domaines et échanges" vertex="1">
+          <mxGeometry height="50" width="1100" x="810" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-2" parent="1" style="rounded=1;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=15;fillColor=#D8EAFB;strokeColor=#47708B;strokeWidth=2;fontSize=15;fontColor=#25394A;" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ORDER &amp; COOP&lt;/b&gt;&lt;hr/&gt;Coopérative • Commande • Colis&lt;br/&gt;Adresse • Facture • Réclamation" vertex="1">
+          <mxGeometry height="170" width="470" x="597" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-3" parent="1" style="rounded=1;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=15;fillColor=#D9F2E6;strokeColor=#47708B;strokeWidth=2;fontSize=15;fontColor=#25394A;" value="&lt;b style=&quot;font-size:18px;&quot;&gt;FLEET &amp; DRIVER&lt;/b&gt;&lt;hr/&gt;Véhicule • Chauffeur&lt;br/&gt;Disponibilité • Affectation" vertex="1">
+          <mxGeometry height="170" width="470" x="1250" y="766" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-4" parent="1" style="rounded=1;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=15;fillColor=#FBEACF;strokeColor=#47708B;strokeWidth=2;fontSize=15;fontColor=#25394A;" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ROUTING &amp; MUTUALISATION&lt;/b&gt;&lt;hr/&gt;Tournée • Arrêt • Simulation&lt;br/&gt;RépartitionCoût • Validation" vertex="1">
+          <mxGeometry height="170" width="470" x="597" y="766" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-5" parent="1" style="rounded=1;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=15;fillColor=#EDE0F9;strokeColor=#47708B;strokeWidth=2;fontSize=15;fontColor=#25394A;" value="&lt;b style=&quot;font-size:18px;&quot;&gt;DELIVERY &amp; TRACKING&lt;/b&gt;&lt;hr/&gt;Livraison • PreuveLivraison&lt;br/&gt;Incident • PositionGPS" vertex="1">
+          <mxGeometry height="170" width="470" x="-190" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-6" edge="1" parent="1" source="Sup81YyuVr2htu1BKTxO-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#5E7185;labelBackgroundColor=#FFFFFF;fontSize=13;" target="Sup81YyuVr2htu1BKTxO-4" value="CommandeCreated / commande_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-7" edge="1" parent="1" source="Sup81YyuVr2htu1BKTxO-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#5E7185;labelBackgroundColor=#FFFFFF;fontSize=13;" target="Sup81YyuVr2htu1BKTxO-4" value="Capacités &amp; disponibilités">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-8" edge="1" parent="1" source="Sup81YyuVr2htu1BKTxO-4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#5E7185;labelBackgroundColor=#FFFFFF;fontSize=13;" target="Sup81YyuVr2htu1BKTxO-5" value="RouteAssigned / tournee_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-9" edge="1" parent="1" source="Sup81YyuVr2htu1BKTxO-5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#5E7185;labelBackgroundColor=#FFFFFF;fontSize=13;" target="Sup81YyuVr2htu1BKTxO-2" value="DeliveryCompleted / incidents">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Sup81YyuVr2htu1BKTxO-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F7F9;strokeColor=#D8DFE6;fontSize=13;spacing=12;" value="Chaque domaine possède sa propre base. Les liens représentent des identifiants externes et des échanges API/événements, PAS des clés étrangères SQL interservices." vertex="1">
+          <mxGeometry height="60" width="1095" x="30" y="1080" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="MCD 1" id="GpwlFRPvahAsDv6jYx4C">
+    <mxGraphModel dx="3720" dy="3336" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-1" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#163E63;" value="MCD 1 — Coopératives, commandes et facturation" vertex="1">
+          <mxGeometry height="48" width="1110" x="-1480" y="-1500" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Cooperative&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id (PK conceptuelle)&lt;br/&gt;nom&lt;br/&gt;ICE&lt;br/&gt;adresse_siege&lt;br/&gt;ville&lt;br/&gt;telephone&lt;br/&gt;statut&lt;/div&gt;" vertex="1">
+          <mxGeometry height="204" width="290" x="-700" y="-670" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Utilisateur&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;keycloak_id&lt;br/&gt;nom&lt;br/&gt;email&lt;br/&gt;role&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="-700" y="-920" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Commande&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;reference&lt;br/&gt;date_creation&lt;br/&gt;statut&lt;br/&gt;poids_total&lt;br/&gt;volume_total&lt;br/&gt;livraison_souhaitee&lt;/div&gt;" vertex="1">
+          <mxGeometry height="204" width="290" x="-350" y="-400" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Colis&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;code_suivi&lt;br/&gt;designation&lt;br/&gt;poids&lt;br/&gt;volume&lt;br/&gt;fragile&lt;br/&gt;perissable&lt;/div&gt;" vertex="1">
+          <mxGeometry height="204" width="290" x="-80" y="-770" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Adresse&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;libelle&lt;br/&gt;ville&lt;br/&gt;latitude&lt;br/&gt;longitude&lt;br/&gt;contact&lt;/div&gt;" vertex="1">
+          <mxGeometry height="182" width="290" x="290" y="-330" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Facture&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;numero&lt;br/&gt;date_emission&lt;br/&gt;montant_total&lt;br/&gt;statut_paiement&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="-700" y="-290" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Reclamation&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;type&lt;br/&gt;description&lt;br/&gt;statut&lt;br/&gt;date_creation&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="-350" y="-67.5" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-9" edge="1" parent="1" source="j5weba7zd3Kz1cPrfQYW-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="j5weba7zd3Kz1cPrfQYW-3" value="0,N  —  emploie  —  0,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-10" edge="1" parent="1" source="j5weba7zd3Kz1cPrfQYW-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="j5weba7zd3Kz1cPrfQYW-4" value="0,N  —  passe  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-11" edge="1" parent="1" source="j5weba7zd3Kz1cPrfQYW-4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="j5weba7zd3Kz1cPrfQYW-5" value="1,N  —  contient  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-12" edge="1" parent="1" source="j5weba7zd3Kz1cPrfQYW-4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="j5weba7zd3Kz1cPrfQYW-6" value="2,2  —  origine / destination  —  0,N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-13" edge="1" parent="1" source="j5weba7zd3Kz1cPrfQYW-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="j5weba7zd3Kz1cPrfQYW-7" value="0,N  —  reçoit  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-14" edge="1" parent="1" source="j5weba7zd3Kz1cPrfQYW-4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="j5weba7zd3Kz1cPrfQYW-8" value="0,N  —  fait l’objet de  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-15" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#5D6470;fillColor=#F4F6F9;strokeColor=#DFE5EC;rounded=1;spacing=10;" value="NOTE : Adresse : deux rôles distincts dans Commande (origine et destination). Factures et réclamations : module recommandé." vertex="1">
+          <mxGeometry height="65" width="1100" x="-720" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="j5weba7zd3Kz1cPrfQYW-48" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#5D6470;fillColor=#F4F6F9;strokeColor=#DFE5EC;rounded=1;spacing=10;" value="NOTE : AffectationVehicule = historique véhicule–chauffeur. Un véhicule et un chauffeur ne doivent pas avoir d’affectations temporelles incompatibles." vertex="1">
+          <mxGeometry height="65" width="1100" x="60" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="V4OLaS_vBp2-4w_5F2ZG-1" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#163E63;" value="&lt;div&gt;MCD 1 — Utlisateurs et Cooperative&lt;/div&gt;" vertex="1">
+          <mxGeometry height="48" width="1110" x="-530" y="-1050" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="TDVNl0GcW7-Qd2Eu5MDM" name="MCD 2">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-1" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#163E63;" value="MCD 2 — Flotte et chauffeurs" vertex="1">
+          <mxGeometry height="48" width="1110" x="970" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Vehicule&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;immatriculation&lt;br/&gt;type&lt;br/&gt;capacite_kg&lt;br/&gt;capacite_m3&lt;br/&gt;statut&lt;br/&gt;consommation&lt;/div&gt;" vertex="1">
+          <mxGeometry height="204" width="290" x="537" y="407" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Chauffeur&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;keycloak_id&lt;br/&gt;nom&lt;br/&gt;telephone&lt;br/&gt;numero_permis&lt;br/&gt;statut&lt;/div&gt;" vertex="1">
+          <mxGeometry height="182" width="290" x="900" y="1180" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;AffectationVehicule&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;date_debut&lt;br/&gt;date_fin&lt;br/&gt;statut&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="290" x="1210" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Disponibilite&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;date_debut&lt;br/&gt;date_fin&lt;br/&gt;statut&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="290" x="1560" y="1196" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Maintenance&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;type&lt;br/&gt;date_debut&lt;br/&gt;date_fin&lt;br/&gt;statut&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="537" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-7" edge="1" parent="1" source="cZQcFBzOx0r_LQKl9g7v-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="cZQcFBzOx0r_LQKl9g7v-4" value="0,N  —  est affecté  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-8" edge="1" parent="1" source="cZQcFBzOx0r_LQKl9g7v-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="cZQcFBzOx0r_LQKl9g7v-4" value="0,N  —  conduit  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-9" edge="1" parent="1" source="cZQcFBzOx0r_LQKl9g7v-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="cZQcFBzOx0r_LQKl9g7v-5" value="0,N  —  déclare  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-10" edge="1" parent="1" source="cZQcFBzOx0r_LQKl9g7v-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="cZQcFBzOx0r_LQKl9g7v-6" value="0,N  —  subit  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cZQcFBzOx0r_LQKl9g7v-11" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#5D6470;fillColor=#F4F6F9;strokeColor=#DFE5EC;rounded=1;spacing=10;" value="NOTE : AffectationVehicule = historique véhicule–chauffeur. Un véhicule et un chauffeur ne doivent pas avoir d’affectations temporelles incompatibles." vertex="1">
+          <mxGeometry height="65" width="1100" x="425" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="h3wCh_oBlbLyhNRY23cr-4" parent="1" style="shape=ext;double=1;rounded=0;whiteSpace=wrap;html=1;opacity=30;opacityGroup=1;perimeterSpacing=11;strokeWidth=8;" value="" vertex="1">
+          <mxGeometry height="603" width="630" x="330" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="q-uRJQ0A__DNwJzPUfAt-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;opacity=20;opacityGroup=1;strokeColor=light-dark(#000000,#FFFFFF);strokeWidth=9;perimeterSpacing=4;" value="" vertex="1">
+          <mxGeometry height="350" width="1090" x="800" y="1120" as="geometry" />
+        </mxCell>
+        <mxCell id="q-uRJQ0A__DNwJzPUfAt-3" parent="1" style="whiteSpace=wrap;html=1;aspect=fixed;opacity=30;opacityGroup=1;perimeterSpacing=11;strokeWidth=8;" value="" vertex="1">
+          <mxGeometry height="400" width="400" x="1150" y="593" as="geometry" />
+        </mxCell>
+        <mxCell id="31k-dz4ip6JtdLzUqswR-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 26px;&quot;&gt;vehicule&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="410" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="31k-dz4ip6JtdLzUqswR-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size: 26px;&quot;&gt;AffectationVehicule&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="1315" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="31k-dz4ip6JtdLzUqswR-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size: 26px;&quot;&gt;Chauffeur&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="1315" y="1380" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="HD96L4cdA8hzgIhUDr0R" name="MCD 3">
+    <mxGraphModel dx="2525" dy="1420" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-1" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#163E63;" value="MCD 3 — Tournées et mutualisation" vertex="1">
+          <mxGeometry height="48" width="1110" x="1220" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Tournee&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;reference&lt;br/&gt;date_depart&lt;br/&gt;date_fin&lt;br/&gt;statut&lt;br/&gt;distance_totale&lt;br/&gt;cout_total&lt;/div&gt;" vertex="1">
+          <mxGeometry height="204" width="290" x="686" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Arret&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;ordre&lt;br/&gt;type&lt;br/&gt;latitude&lt;br/&gt;longitude&lt;br/&gt;heure_prevue&lt;br/&gt;heure_reelle&lt;/div&gt;" vertex="1">
+          <mxGeometry height="204" width="290" x="430" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;TourneeCommande&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;commande_id (référence externe)&lt;br/&gt;poids_charge&lt;br/&gt;volume_charge&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="290" x="430" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;RepartitionCout&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;cooperative_id (réf. externe)&lt;br/&gt;montant&lt;br/&gt;pourcentage&lt;br/&gt;methode&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="1520" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Simulation&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;date_simulation&lt;br/&gt;cout_isole&lt;br/&gt;cout_mutualise&lt;br/&gt;economie_estimee&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="1570" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;ValidationMutualisation&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;cooperative_id (réf. externe)&lt;br/&gt;statut&lt;br/&gt;date_validation&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="290" x="135" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-8" edge="1" parent="1" source="7kpr5-Vi_Tjdmu8C0D_J-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="7kpr5-Vi_Tjdmu8C0D_J-3" value="1,N  —  comprend  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-9" edge="1" parent="1" source="7kpr5-Vi_Tjdmu8C0D_J-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="7kpr5-Vi_Tjdmu8C0D_J-4" value="1,N  —  regroupe  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-10" edge="1" parent="1" source="7kpr5-Vi_Tjdmu8C0D_J-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="7kpr5-Vi_Tjdmu8C0D_J-5" value="0,N  —  ventile le coût  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-11" edge="1" parent="1" source="7kpr5-Vi_Tjdmu8C0D_J-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="7kpr5-Vi_Tjdmu8C0D_J-7" value="0,N  —  requiert accord  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-12" edge="1" parent="1" source="7kpr5-Vi_Tjdmu8C0D_J-6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="7kpr5-Vi_Tjdmu8C0D_J-2" value="0,1  —  propose / prépare  —  0,N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7kpr5-Vi_Tjdmu8C0D_J-13" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#5D6470;fillColor=#F4F6F9;strokeColor=#DFE5EC;rounded=1;spacing=10;" value="NOTE : commande_id et cooperative_id sont des références interservices sans FK SQL. Une commande ne doit être attribuée qu’à une tournée active à la fois (règle métier MVP)." vertex="1">
+          <mxGeometry height="65" width="1100" x="686" y="1205" as="geometry" />
+        </mxCell>
+        <mxCell id="uejT63zIyyt16i540C5d-1" parent="1" style="whiteSpace=wrap;html=1;aspect=fixed;opacity=30;opacityGroup=1;perimeterSpacing=11;strokeWidth=8;" value="" vertex="1">
+          <mxGeometry height="1006" width="1006" x="20" y="47" as="geometry" />
+        </mxCell>
+        <mxCell id="uejT63zIyyt16i540C5d-2" parent="1" style="whiteSpace=wrap;html=1;aspect=fixed;perimeterSpacing=11;strokeWidth=8;opacity=30;opacityGroup=1;" value="" vertex="1">
+          <mxGeometry height="370" width="370" x="1490" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="uejT63zIyyt16i540C5d-3" parent="1" style="whiteSpace=wrap;html=1;aspect=fixed;perimeterSpacing=11;strokeWidth=8;opacity=30;opacityGroup=1;" value=" " vertex="1">
+          <mxGeometry height="340" width="340" x="1545" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="uejT63zIyyt16i540C5d-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=26;" value="Tournee" vertex="1">
+          <mxGeometry height="39" width="60" x="170" y="171" as="geometry" />
+        </mxCell>
+        <mxCell id="uejT63zIyyt16i540C5d-6" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=26;" value="Simulation" vertex="1">
+          <mxGeometry height="30" width="60" x="1685" y="141" as="geometry" />
+        </mxCell>
+        <mxCell id="uejT63zIyyt16i540C5d-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=26;" value="RepartitionCout" vertex="1">
+          <mxGeometry height="30" width="150" x="1580" y="1010" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="zxGjHCDx4_nfynBRKE7d" name="MCD 4">
+    <mxGraphModel dx="2438" dy="1371" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="aNMg28bId3GbBY6AahCh-1" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#163E63;" value="MCD 4 — Livraison et suivi" vertex="1">
+          <mxGeometry height="48" width="1110" x="260" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Livraison&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;commande_id (réf. externe)&lt;br/&gt;tournee_id (réf. externe)&lt;br/&gt;statut&lt;br/&gt;date_livraison&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="260" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;PreuveLivraison&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;signature_url&lt;br/&gt;photo_url&lt;br/&gt;date_validation&lt;br/&gt;latitude&lt;br/&gt;longitude&lt;/div&gt;" vertex="1">
+          <mxGeometry height="182" width="290" x="640" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Incident&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;type&lt;br/&gt;description&lt;br/&gt;date_signalement&lt;br/&gt;statut&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="260" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;PositionGPS&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;tournee_id (réf. externe)&lt;br/&gt;latitude&lt;br/&gt;longitude&lt;br/&gt;horodatage&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="290" x="640" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF3FC;strokeColor=#497DB1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=14;shadow=0;" value="&lt;div style=&quot;font-size:15px;font-weight:bold;color:#163E63;&quot;&gt;Notification&lt;/div&gt;&lt;hr style=&quot;border:0;border-top:1px solid #8FB6DC;&quot;/&gt;&lt;div style=&quot;font-size:12px;line-height:1.45;text-align:left;&quot;&gt;id&lt;br/&gt;utilisateur_id (réf. externe)&lt;br/&gt;type&lt;br/&gt;message&lt;br/&gt;statut&lt;br/&gt;date_envoi&lt;/div&gt;" vertex="1">
+          <mxGeometry height="182" width="290" x="1020" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-7" edge="1" parent="1" source="aNMg28bId3GbBY6AahCh-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="aNMg28bId3GbBY6AahCh-3" value="0,N  —  est justifiée par  —  1,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-8" edge="1" parent="1" source="aNMg28bId3GbBY6AahCh-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeColor=#66788A;strokeWidth=1.6;fontSize=11;fontColor=#24476D;labelBackgroundColor=#FFFFFF;" target="aNMg28bId3GbBY6AahCh-4" value="0,N  —  signale  —  0,1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aNMg28bId3GbBY6AahCh-9" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#5D6470;fillColor=#F4F6F9;strokeColor=#DFE5EC;rounded=1;spacing=10;" value="NOTE : PositionGPS rattachée à une tournée externe; Notification à un utilisateur externe. Redis = cache temps réel, PostgreSQL = historique, S3 = photos/signatures." vertex="1">
+          <mxGeometry height="65" width="1100" x="183" y="1276" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="18aAszhFLnmLiIc2Z11v" name="Workflow">
+    <mxGraphModel dx="2668" dy="1500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="L9OALsby2sR2YlC4BZhP-1" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#163E63;" value="CoopLogistics — Workflow &amp; Interactions des Microservices" vertex="1">
+          <mxGeometry height="45" width="1300" x="236" y="481" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4F6F9;strokeColor=#B8C4D0;strokeWidth=1.5;dashed=1;" value="" vertex="1">
+          <mxGeometry height="80" width="1300" x="236" y="541" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-3" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#4B5D70;" value="&lt;b&gt;INFRASTRUCTURE SPRING CLOUD&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="260" x="256" y="549" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6ECF2;strokeColor=#5E7185;strokeWidth=1.5;fontSize=12;fontColor=#1F3245;" value="&lt;b&gt;server-config&lt;/b&gt; (:8888)&lt;br/&gt;Configuration centralisée Git YAML" vertex="1">
+          <mxGeometry height="50" width="280" x="546" y="556" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6ECF2;strokeColor=#5E7185;strokeWidth=1.5;fontSize=12;fontColor=#1F3245;" value="&lt;b&gt;discovery (Eureka)&lt;/b&gt; (:8761)&lt;br/&gt;Registre &amp; découverte des services" vertex="1">
+          <mxGeometry height="50" width="280" x="886" y="556" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D8EAFB;strokeColor=#47708B;strokeWidth=2;fontSize=12;fontColor=#1E3548;spacing=10;" value="&lt;b style=&quot;font-size:14px;&quot;&gt;order-coop-service&lt;/b&gt; (:8084)&lt;hr/&gt;Coopérative • Commande • Colis&lt;br/&gt;Adresse • Facture • Réclamation" vertex="1">
+          <mxGeometry height="120" width="280" x="236" y="661" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D9F2E6;strokeColor=#3D7A5E;strokeWidth=2;fontSize=12;fontColor=#1B3D2D;spacing=10;" value="&lt;b style=&quot;font-size:14px;&quot;&gt;chauffeur-service&lt;/b&gt; (:8081)&lt;hr/&gt;Chauffeur • Disponibilité&lt;br/&gt;GET /api/chauffeurs/{id}" vertex="1">
+          <mxGeometry height="115" width="280" x="236" y="861" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D9F2E6;strokeColor=#3D7A5E;strokeWidth=2;fontSize=12;fontColor=#1B3D2D;spacing=10;" value="&lt;b style=&quot;font-size:14px;&quot;&gt;vehicule&lt;/b&gt; (:8082)&lt;hr/&gt;Véhicule • Maintenance • Affectation&lt;br/&gt;GET /api/vehicules/{id}&lt;br/&gt;GET /api/affectations/{id}" vertex="1">
+          <mxGeometry height="130" width="280" x="236" y="1051" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3D6;strokeColor=#B7852A;strokeWidth=2;fontSize=12;fontColor=#4A350B;spacing=10;" value="&lt;b style=&quot;font-size:14px;&quot;&gt;2. simulation&lt;/b&gt; (:8085)&lt;hr/&gt;&lt;b&gt;Simulation • SimulationCommande&lt;/b&gt;&lt;br/&gt;• POST /api/simulations (Haversine)&lt;br/&gt;• Calcule cout_isole vs cout_mutualise&lt;br/&gt;• POST /api/simulations/{id}/convertir-tournee" vertex="1">
+          <mxGeometry height="145" width="350" x="666" y="661" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FBEACF;strokeColor=#A66B2B;strokeWidth=2;fontSize=12;fontColor=#472B0D;spacing=10;" value="&lt;b style=&quot;font-size:14px;&quot;&gt;3. tournee&lt;/b&gt; (:8083)&lt;hr/&gt;&lt;b&gt;Tournee • Arret • TourneeCommande • Validation&lt;/b&gt;&lt;br/&gt;• POST /api/tournees (BROUILLON)&lt;br/&gt;• POST /api/tournees/{id}/validations/soumettre&lt;br/&gt;• PATCH /api/validations-mutualisation/{id}/decider&lt;br/&gt;• PATCH /api/tournees/{id}/statut (EN_COURS → TERMINEE)" vertex="1">
+          <mxGeometry height="165" width="350" x="666" y="886" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#B85C38;strokeWidth=2;fontSize=12;fontColor=#4A2010;spacing=10;" value="&lt;b style=&quot;font-size:14px;&quot;&gt;4. cost-allocation&lt;/b&gt; (:8086)&lt;hr/&gt;&lt;b&gt;RepartitionCout&lt;/b&gt;&lt;br/&gt;• POST /api/repartitions-cout/tournee/{id}/calculer&lt;br/&gt;• PRORATA_POIDS / VOLUME / MIXTE / EGALITAIRE&lt;br/&gt;• Montant &amp; Pourcentage par coopérative (∑ = 100%)" vertex="1">
+          <mxGeometry height="145" width="350" x="666" y="1126" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE0F9;strokeColor=#6F4B9B;strokeWidth=2;fontSize=12;fontColor=#2F1D47;spacing=10;" value="&lt;b style=&quot;font-size:14px;&quot;&gt;5. delivery-service&lt;/b&gt; (:8094)&lt;hr/&gt;Node.js / TypeScript&lt;br/&gt;Livraison • PreuveLivraison • Suivi GPS" vertex="1">
+          <mxGeometry height="135" width="320" x="1166" y="901" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.5;align=left;verticalAlign=top;spacing=12;" value="&lt;b style=&quot;font-size:13px;color:#163E63;&quot;&gt;Séquence Métier (End-to-End)&lt;/b&gt;&lt;hr/&gt;&lt;div style=&quot;text-align:left;font-size:12px;line-height:1.55;&quot;&gt;&lt;b&gt;1. Préparation :&lt;/b&gt; Commandes (8084) + Flotte/Chauffeurs (8081/8082)&lt;br/&gt;&lt;b&gt;2. Simulation :&lt;/b&gt; Évaluation gains mutualisation (8085)&lt;br/&gt;&lt;b&gt;3. Tournée &amp; Accord :&lt;/b&gt; Création BROUILLON → Validation coopératives → PLANIFIEE (8083)&lt;br/&gt;&lt;b&gt;4. Ventilation :&lt;/b&gt; Répartition du coût total par coopérative (8086)&lt;br/&gt;&lt;b&gt;5. Exécution :&lt;/b&gt; Suivi livraison &amp; passages arrêts (8083 / 8094)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="410" x="1126" y="661" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-14" edge="1" parent="1" source="L9OALsby2sR2YlC4BZhP-8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.8;strokeColor=#3D7A5E;fontSize=11;labelBackgroundColor=#FFFFFF;" target="L9OALsby2sR2YlC4BZhP-7" value="OpenFeign: GET /api/chauffeurs/{id}">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-15" edge="1" parent="1" source="L9OALsby2sR2YlC4BZhP-6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;dashed=1;strokeWidth=1.8;strokeColor=#47708B;fontSize=11;labelBackgroundColor=#FFFFFF;" target="L9OALsby2sR2YlC4BZhP-9" value="Commandes &amp; Coordonnées">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-16" edge="1" parent="1" source="L9OALsby2sR2YlC4BZhP-9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.8;strokeColor=#B7852A;fontSize=11;labelBackgroundColor=#FFFFFF;" target="L9OALsby2sR2YlC4BZhP-8" value="OpenFeign: GET /api/vehicules/{id}&#xa;(Capacité &amp; Consommation)">
+          <mxGeometry relative="1" x="-0.2" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="596" y="756" />
+              <mxPoint x="596" y="1091" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-17" edge="1" parent="1" source="L9OALsby2sR2YlC4BZhP-9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#A66B2B;fontSize=11;labelBackgroundColor=#FFFFFF;" target="L9OALsby2sR2YlC4BZhP-10" value="OpenFeign: POST /api/tournees + /arrets + /commandes&#xa;(propose / prépare)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-18" edge="1" parent="1" source="L9OALsby2sR2YlC4BZhP-10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=1.8;strokeColor=#A66B2B;fontSize=11;labelBackgroundColor=#FFFFFF;" target="L9OALsby2sR2YlC4BZhP-8" value="OpenFeign: GET /api/vehicules/{id}&#xa;(Validation capacité)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="576" y="1001" />
+              <mxPoint x="576" y="1136" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-19" edge="1" parent="1" source="L9OALsby2sR2YlC4BZhP-11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#B85C38;fontSize=11;labelBackgroundColor=#FFFFFF;" target="L9OALsby2sR2YlC4BZhP-10" value="OpenFeign: GET /api/tournees/{id}&#xa;(ventile le coût)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-20" edge="1" parent="1" source="L9OALsby2sR2YlC4BZhP-10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;dashed=1;strokeWidth=1.8;strokeColor=#6F4B9B;fontSize=11;labelBackgroundColor=#FFFFFF;" target="L9OALsby2sR2YlC4BZhP-12" value="tournee_id / Exécution livraison">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L9OALsby2sR2YlC4BZhP-21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F7F9;strokeColor=#D8DFE6;fontSize=12;fontColor=#4A5568;spacing=10;" value="Légende : Trait plein = appel synchrone OpenFeign implémenté | Trait pointillé = référence externe / flux inter-domaines sans FK SQL interservices." vertex="1">
+          <mxGeometry height="50" width="1300" x="236" y="1321" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
