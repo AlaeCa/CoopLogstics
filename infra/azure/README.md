@@ -35,3 +35,31 @@ vers Azure Blob Storage (format Parquet), avant transfert vers Google Cloud Stor
 - [x] Ressources, pipeline paramétré, alerte
 - [ ] Connexion PostgreSQL (attente accès réseau AWS)
 - [ ] Transfert vers GCS (attente méthode GCP)
+
+## Tables extraites par pl_extract_to_blob (23)
+| Schéma | Tables |
+|---|---|
+| order | cooperative, utilisateur, adresse, commande, colis, facture, reclamation |
+| fleet | vehicule, chauffeur, affectation_vehicule, disponibilite, maintenance |
+| routing | tournee, arret, tournee_commande, repartition_cout, simulation, validation_mutualisation |
+| delivery | livraison, preuve_livraison, incident, position_gps, notification |
+
+## Source et format de sortie
+- Source actuelle : CSV synthétiques conformes aux MCD, dans `raw/source/<table>/` (pas de base de production).
+- Sortie : `raw/<schema>/<table>/<année>/<mois>/<jour>/<table>.parquet`.
+- Les colonnes sont en texte (CSV vers Parquet sans schéma importé) : prévoir un `CAST` côté dbt.
+- Dossiers à ignorer pour le transfert : `source/` et `test/`.
+
+## Planification
+- Trigger `tr_nightly_0200` : tous les jours à 02h00 (heure du Maroc), actuellement arrêté.
+- Chaque exécution crée un nouveau dossier daté : lire le dernier dossier ou dédupliquer dans dbt.
+
+## Cycle de vie du conteneur raw
+- Passage en niveau Cool après 30 jours.
+- Suppression après 90 jours (depuis la dernière modification).
+- La règle s'applique à tout le conteneur `raw/`, y compris `source/`.
+
+## Transfert vers GCP
+- Lecture par SAS sur le conteneur `raw` : permissions `rl`, HTTPS uniquement, politique `gcp-read`.
+- Date d'expiration du SAS : 2027-03-08 (renouvellement à prévoir avant cette date).
+- Le SAS est transmis en privé et n'est jamais stocké dans le dépôt.
