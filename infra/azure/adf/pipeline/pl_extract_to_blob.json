@@ -59,8 +59,11 @@
 							},
 							"inputs": [
 								{
-									"referenceName": "DelimitedText",
-									"type": "DatasetReference"
+									"referenceName": "ds_blob_csv_source",
+									"type": "DatasetReference",
+									"parameters": {
+										"table_name": "@item().table"
+									}
 								}
 							],
 							"outputs": [
@@ -84,15 +87,23 @@
 				"defaultValue": [
 					{
 						"schema": "order",
-						"table": "orders"
+						"table": "commande"
 					},
 					{
 						"schema": "fleet",
-						"table": "vehicles"
+						"table": "vehicule"
 					},
 					{
 						"schema": "routing",
-						"table": "routes"
+						"table": "tournee"
+					},
+					{
+						"schema": "routing",
+						"table": "simulation"
+					},
+					{
+						"schema": "delivery",
+						"table": "livraison"
 					}
 				]
 			}
