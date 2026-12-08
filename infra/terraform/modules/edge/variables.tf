@@ -31,3 +31,9 @@ variable "waf_rate_limit" {
   type        = number
   default     = 2000
 }
+
+variable "enable_shield_advanced" {
+  description = "Enable AWS Shield Advanced DDoS protection on the ALB (requires AWS Shield Advanced subscription)."
+  type        = bool
+  default     = false
+}

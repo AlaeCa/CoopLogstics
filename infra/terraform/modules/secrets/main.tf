@@ -109,3 +109,14 @@ resource "aws_secretsmanager_secret" "external_integrations" {
   description = "Placeholder for Firebase FCM service account JSON and external API keys (populate out-of-band)."
   kms_key_id  = aws_kms_key.main.arn
 }
+
+resource "aws_secretsmanager_secret_version" "external_integrations" {
+  secret_id = aws_secretsmanager_secret.external_integrations.id
+  secret_string = jsonencode({
+    firebase_fcm_json = "{}"
+  })
+
+  lifecycle {
+    ignore_changes = [secret_string]
+  }
+}

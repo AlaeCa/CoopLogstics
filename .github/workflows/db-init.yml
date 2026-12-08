@@ -1,0 +1,80 @@
+name: DB Init (PostGIS & Schemas)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  db-init:
+    name: Run db-init ECS Task
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-3' }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+
+      - name: Read Terraform Outputs
+        id: tf
+        working-directory: infra/terraform/environments/${{ github.event.inputs.environment || 'dev' }}
+        run: |
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" >/dev/null
+          echo "cluster=$(terraform output -raw ecs_cluster_name)" >> "$GITHUB_OUTPUT"
+          echo "task_def=$(terraform output -raw db_init_task_definition_arn)" >> "$GITHUB_OUTPUT"
+
+      - name: Run Fargate db-init Task
+        run: |
+          CLUSTER="${{ steps.tf.outputs.cluster }}"
+          TASK_DEF="${{ steps.tf.outputs.task_def }}"
+          ENV_NAME="${{ github.event.inputs.environment || 'dev' }}"
+
+          NET_CFG=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "cooplogistics-${ENV_NAME}-discovery" \
+            --query 'services[0].networkConfiguration.awsvpcConfiguration' \
+            --output json)
+
+          SUBNETS=$(echo "$NET_CFG" | jq -r '.subnets | join(",")')
+          SGS=$(echo "$NET_CFG" | jq -r '.securityGroups | join(",")')
+
+          TASK_ARN=$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$TASK_DEF" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SGS],assignPublicIp=DISABLED}" \
+            --query 'tasks[0].taskArn' \
+            --output text)
+
+          echo "Started db-init task: $TASK_ARN"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
+
+          EXIT_CODE=$(aws ecs describe-tasks \
+            --cluster "$CLUSTER" \
+            --tasks "$TASK_ARN" \
+            --query 'tasks[0].containers[0].exitCode' \
+            --output text)
+
+          echo "db-init exit code: $EXIT_CODE"
+          test "$EXIT_CODE" = "0"

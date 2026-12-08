@@ -1,0 +1,78 @@
+name: Backoffice Frontend CI/CD
+
+on:
+  pull_request:
+    paths:
+      - 'backoffice/**'
+      - '.github/workflows/backoffice-deploy.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'backoffice/**'
+      - '.github/workflows/backoffice-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backoffice/package-lock.json
+
+      - name: Install & Build Backoffice
+        working-directory: backoffice
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configure AWS credentials (OIDC)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-3' }}
+
+      - name: Setup Terraform
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+
+      - name: Read Frontend Terraform Outputs
+        id: tf
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        working-directory: infra/terraform/environments/${{ github.event.inputs.environment || 'dev' }}
+        run: |
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" >/dev/null
+          echo "bucket=$(terraform output -raw backoffice_bucket_name)" >> "$GITHUB_OUTPUT"
+          echo "dist_id=$(terraform output -raw backoffice_cloudfront_distribution_id)" >> "$GITHUB_OUTPUT"
+
+      - name: Sync to S3 & Invalidate CloudFront
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          aws s3 sync backoffice/dist/ "s3://${{ steps.tf.outputs.bucket }}" --delete
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ steps.tf.outputs.dist_id }}" \
+            --paths "/*"
