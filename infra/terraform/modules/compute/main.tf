@@ -78,6 +78,18 @@ resource "aws_ecs_task_definition" "services" {
               hostPort      = 9000
               protocol      = "tcp"
             }
+          ] : [],
+          each.key == "jaeger-otel" ? [
+            {
+              containerPort = 4317
+              hostPort      = 4317
+              protocol      = "tcp"
+            },
+            {
+              containerPort = 4318
+              hostPort      = 4318
+              protocol      = "tcp"
+            }
           ] : []
         )
 

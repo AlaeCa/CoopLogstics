@@ -287,3 +287,13 @@ resource "aws_wafv2_web_acl_association" "alb" {
   resource_arn = aws_lb.main.arn
   web_acl_arn  = aws_wafv2_web_acl.main.arn
 }
+
+# -----------------------------------------------------------------------------
+# AWS Shield Advanced Anti-DDoS Protection (optional, requires subscription)
+# -----------------------------------------------------------------------------
+resource "aws_shield_protection" "alb" {
+  count = var.enable_shield_advanced ? 1 : 0
+
+  name         = "${var.name_prefix}-alb-shield"
+  resource_arn = aws_lb.main.arn
+}

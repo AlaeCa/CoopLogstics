@@ -128,3 +128,27 @@ variable "max_count" {
   type        = number
   default     = 2
 }
+
+variable "enable_shield_advanced" {
+  description = "Enable AWS Shield Advanced DDoS protection on the ALB."
+  type        = bool
+  default     = false
+}
+
+variable "cloudfront_acm_certificate_arn" {
+  description = "Optional us-east-1 ACM certificate ARN for app.<domain_name> on CloudFront."
+  type        = string
+  default     = ""
+}
+
+variable "osrm_base_url" {
+  description = "OSRM routing API base URL used by routing/tournee/simulation services."
+  type        = string
+  default     = "https://router.project-osrm.org"
+}
+
+variable "nominatim_base_url" {
+  description = "Nominatim geocoding API base URL used by order-coop-service."
+  type        = string
+  default     = "https://nominatim.openstreetmap.org"
+}

@@ -29,10 +29,11 @@ locals {
     "delivery-service"
   ]
 
-  all_log_services = concat(local.app_service_names, ["keycloak"])
+  all_log_services = concat(local.app_service_names, ["keycloak", "jaeger-otel", "db-init"])
 
   eureka_url        = "http://discovery.cooplogistics.local:8761/eureka/"
   config_server_url = "http://server-config.cooplogistics.local:8888"
+  otel_endpoint     = "http://jaeger-otel.cooplogistics.local:4318"
   keycloak_issuer   = "${module.edge.auth_url}/realms/cooplogistics"
   redis_url         = "rediss://${module.data.redis_primary_endpoint}:${module.data.redis_port}"
   rds_jdbc_base     = "jdbc:postgresql://${module.data.rds_endpoint}/${module.data.rds_db_name}?sslmode=require"
@@ -153,12 +154,23 @@ module "messaging" {
 module "edge" {
   source = "../edge"
 
-  name_prefix       = local.name_prefix
-  vpc_id            = local.vpc_id
-  public_subnet_ids = local.public_subnet_ids
-  alb_sg_id         = module.security.alb_sg_id
-  domain_name       = var.domain_name
-  hosted_zone_id    = var.hosted_zone_id
+  name_prefix            = local.name_prefix
+  vpc_id                 = local.vpc_id
+  public_subnet_ids      = local.public_subnet_ids
+  alb_sg_id              = module.security.alb_sg_id
+  domain_name            = var.domain_name
+  hosted_zone_id         = var.hosted_zone_id
+  enable_shield_advanced = var.enable_shield_advanced
+}
+
+module "frontend" {
+  source = "../frontend"
+
+  name_prefix         = local.name_prefix
+  domain_name         = var.domain_name
+  hosted_zone_id      = var.hosted_zone_id
+  acm_certificate_arn = var.cloudfront_acm_certificate_arn
+  force_destroy       = var.environment != "prod"
 }
 
 module "observability" {
@@ -248,13 +260,15 @@ module "compute" {
       max_count        = var.max_count
       target_group_arn = module.edge.api_gateway_target_group_arn
       environment = {
-        GATEWAY_PORT          = "8080"
-        GATEWAY_BIND          = "0.0.0.0"
-        EUREKA_URL            = local.eureka_url
-        CONFIG_SERVER_URL     = local.config_server_url
-        KEYCLOAK_ISSUER_URI   = local.keycloak_issuer
-        GATEWAY_REDIS_URL     = local.redis_url
-        DELIVERY_INTERNAL_URI = "http://delivery-service.cooplogistics.local:8094"
+        GATEWAY_PORT                = "8080"
+        GATEWAY_BIND                = "0.0.0.0"
+        EUREKA_URL                  = local.eureka_url
+        CONFIG_SERVER_URL           = local.config_server_url
+        KEYCLOAK_ISSUER_URI         = local.keycloak_issuer
+        GATEWAY_REDIS_URL           = local.redis_url
+        DELIVERY_INTERNAL_URI       = "http://delivery-service.cooplogistics.local:8094"
+        OTEL_SERVICE_NAME           = "api-gateway"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
     }
 
@@ -276,6 +290,9 @@ module "compute" {
         SPRING_RABBITMQ_HOST        = local.rabbitmq_host
         SPRING_RABBITMQ_PORT        = "5671"
         SPRING_RABBITMQ_SSL_ENABLED = "true"
+        NOMINATIM_BASE_URL          = var.nominatim_base_url
+        OTEL_SERVICE_NAME           = "order-coop-service"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -294,10 +311,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8081"
-        EUREKA_URL            = local.eureka_url
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=fleet"
+        PORT                        = "8081"
+        EUREKA_URL                  = local.eureka_url
+        CONFIG_SERVER_URL           = local.config_server_url
+        SPRING_DATASOURCE_URL       = "${local.rds_jdbc_base}&currentSchema=fleet"
+        OTEL_SERVICE_NAME           = "chauffeur"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -314,10 +333,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8082"
-        EUREKA_URL            = local.eureka_url
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=fleet"
+        PORT                        = "8082"
+        EUREKA_URL                  = local.eureka_url
+        CONFIG_SERVER_URL           = local.config_server_url
+        SPRING_DATASOURCE_URL       = "${local.rds_jdbc_base}&currentSchema=fleet"
+        OTEL_SERVICE_NAME           = "vehicule"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -334,10 +355,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8086"
-        EUREKA_URL            = local.eureka_url
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
+        PORT                        = "8086"
+        EUREKA_URL                  = local.eureka_url
+        CONFIG_SERVER_URL           = local.config_server_url
+        SPRING_DATASOURCE_URL       = "${local.rds_jdbc_base}&currentSchema=routing"
+        OTEL_SERVICE_NAME           = "cost-allocation"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -361,6 +384,9 @@ module "compute" {
         SPRING_RABBITMQ_HOST        = local.rabbitmq_host
         SPRING_RABBITMQ_PORT        = "5671"
         SPRING_RABBITMQ_SSL_ENABLED = "true"
+        OSRM_BASE_URL               = var.osrm_base_url
+        OTEL_SERVICE_NAME           = "tournee"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -379,10 +405,13 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8085"
-        EUREKA_URL            = local.eureka_url
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
+        PORT                        = "8085"
+        EUREKA_URL                  = local.eureka_url
+        CONFIG_SERVER_URL           = local.config_server_url
+        SPRING_DATASOURCE_URL       = "${local.rds_jdbc_base}&currentSchema=routing"
+        OSRM_BASE_URL               = var.osrm_base_url
+        OTEL_SERVICE_NAME           = "simulation"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -399,18 +428,80 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT          = "8094"
-        NODE_ENV      = var.environment == "prod" ? "production" : "development"
-        REDIS_URL     = local.redis_url
-        POD_S3_BUCKET = module.data.pod_bucket_name
-        AWS_REGION    = var.aws_region
+        PORT                        = "8094"
+        NODE_ENV                    = var.environment == "prod" ? "production" : "development"
+        REDIS_URL                   = local.redis_url
+        POD_S3_BUCKET               = module.data.pod_bucket_name
+        AWS_REGION                  = var.aws_region
+        OTEL_SERVICE_NAME           = "delivery-service"
+        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
       secrets = {
-        RDS_USER          = "${module.secrets.rds_secret_arn}:username::"
-        RDS_PASSWORD      = "${module.secrets.rds_secret_arn}:password::"
-        RABBITMQ_USER     = "${module.secrets.rabbitmq_secret_arn}:username::"
-        RABBITMQ_PASSWORD = "${module.secrets.rabbitmq_secret_arn}:password::"
+        RDS_USER                  = "${module.secrets.rds_secret_arn}:username::"
+        RDS_PASSWORD              = "${module.secrets.rds_secret_arn}:password::"
+        RABBITMQ_USER             = "${module.secrets.rabbitmq_secret_arn}:username::"
+        RABBITMQ_PASSWORD         = "${module.secrets.rabbitmq_secret_arn}:password::"
+        FIREBASE_CREDENTIALS_JSON = "${module.secrets.external_integrations_secret_arn}:firebase_fcm_json::"
       }
     }
+
+    jaeger-otel = {
+      image         = "jaegertracing/all-in-one:1.62.0"
+      port          = 16686
+      cpu           = 512
+      memory        = 1024
+      desired_count = 1
+      min_count     = 1
+      max_count     = 1
+      environment = {
+        COLLECTOR_OTLP_ENABLED = "true"
+      }
+    }
+  }
+}
+
+# -----------------------------------------------------------------------------
+# One-off ECS Task Definition to initialize PostGIS & Service Schemas
+# -----------------------------------------------------------------------------
+resource "aws_ecs_task_definition" "db_init" {
+  family                   = "${local.name_prefix}-db-init"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = 256
+  memory                   = 512
+  execution_role_arn       = module.security.ecs_task_execution_role_arn
+  task_role_arn            = module.security.ecs_task_role_arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "db-init"
+      image     = "postgres:17-alpine"
+      essential = true
+      command = [
+        "sh",
+        "-c",
+        "PGPASSWORD=\"$RDS_PASSWORD\" psql \"host=$RDS_HOST port=5432 dbname=$RDS_DB user=$RDS_USER sslmode=require\" -c 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE SCHEMA IF NOT EXISTS \"order\"; CREATE SCHEMA IF NOT EXISTS fleet; CREATE SCHEMA IF NOT EXISTS routing; CREATE SCHEMA IF NOT EXISTS delivery; CREATE SCHEMA IF NOT EXISTS keycloak;'"
+      ]
+      environment = [
+        { name = "RDS_HOST", value = module.data.rds_address },
+        { name = "RDS_DB", value = module.data.rds_db_name }
+      ]
+      secrets = [
+        { name = "RDS_USER", valueFrom = "${module.secrets.rds_secret_arn}:username::" },
+        { name = "RDS_PASSWORD", valueFrom = "${module.secrets.rds_secret_arn}:password::" }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = module.observability.log_group_names["db-init"]
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "ecs"
+        }
+      }
+    }
+  ])
+
+  tags = {
+    Name = "${local.name_prefix}-db-init"
   }
 }

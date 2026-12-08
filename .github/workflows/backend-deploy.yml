@@ -1,0 +1,157 @@
+name: Backend Microservices CI/CD
+
+on:
+  pull_request:
+    paths:
+      - 'backend/services/**'
+      - '.github/workflows/backend-deploy.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/services/**'
+      - '.github/workflows/backend-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            discovery:
+              - 'backend/services/discovery/**'
+            server-config:
+              - 'backend/services/server-config/**'
+            api-gateway:
+              - 'backend/services/api-gateway/**'
+            order-coop-service:
+              - 'backend/services/order-coop-service/**'
+            chauffeur:
+              - 'backend/services/chauffeur/**'
+            vehicule:
+              - 'backend/services/vehicule/**'
+            cost-allocation:
+              - 'backend/services/cost-allocation/**'
+            tournee:
+              - 'backend/services/tournee/**'
+            simulation:
+              - 'backend/services/simulation/**'
+            delivery-service:
+              - 'backend/services/delivery-service/**'
+
+  ci-cd:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.services != '[]' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ github.event_name == 'workflow_dispatch' && fromJson('["discovery","server-config","api-gateway","order-coop-service","chauffeur","vehicule","cost-allocation","tournee","simulation","delivery-service"]') || fromJson(needs.detect-changes.outputs.services) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21 (Spring Boot services)
+        if: matrix.service != 'delivery-service'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Setup Node.js 22 (delivery-service)
+        if: matrix.service == 'delivery-service'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backend/services/delivery-service/package-lock.json
+
+      - name: Test Spring Boot Service
+        if: matrix.service != 'delivery-service'
+        working-directory: backend/services/${{ matrix.service }}
+        run: chmod +x mvnw && ./mvnw -B test
+
+      - name: Lint, Build & Test delivery-service
+        if: matrix.service == 'delivery-service'
+        working-directory: backend/services/delivery-service
+        run: |
+          npm ci
+          npm run build
+          npm test --if-present
+
+      - name: Configure AWS credentials (OIDC)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-3' }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker Image
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        working-directory: backend/services/${{ matrix.service }}
+        env:
+          ENV_NAME: ${{ github.event.inputs.environment || 'dev' }}
+          ECR_REG: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="$ECR_REG/cooplogistics-${ENV_NAME}-${{ matrix.service }}:${{ github.sha }}"
+          if [ -f Dockerfile ]; then
+            docker build -t "$IMAGE" .
+          elif [ "${{ matrix.service }}" != "delivery-service" ]; then
+            ./mvnw -B spring-boot:build-image -DskipTests -Dspring-boot.build-image.imageName="$IMAGE"
+          else
+            echo "::error::Missing Dockerfile in backend/services/delivery-service"
+            exit 1
+          fi
+
+      - name: Scan Image with Trivy
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: '${{ steps.ecr.outputs.registry }}/cooplogistics-${{ github.event.inputs.environment || ''dev'' }}-${{ matrix.service }}:${{ github.sha }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL'
+
+      - name: Push Image to ECR & Update ECS Service
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          ENV_NAME: ${{ github.event.inputs.environment || 'dev' }}
+          ECR_REG: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="$ECR_REG/cooplogistics-${ENV_NAME}-${{ matrix.service }}:${{ github.sha }}"
+          IMAGE_LATEST="$ECR_REG/cooplogistics-${ENV_NAME}-${{ matrix.service }}:latest"
+          docker tag "$IMAGE" "$IMAGE_LATEST"
+          docker push "$IMAGE"
+          docker push "$IMAGE_LATEST"
+
+          aws ecs update-service \
+            --cluster "cooplogistics-${ENV_NAME}-cluster" \
+            --service "cooplogistics-${ENV_NAME}-${{ matrix.service }}" \
+            --force-new-deployment
