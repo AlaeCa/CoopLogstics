@@ -121,7 +121,12 @@ jobs:
       - name: Build & test Spring Boot service
         if: matrix.service != 'delivery-service'
         working-directory: backend/services/${{ matrix.service }}
-        run: mvn -B -ntp verify
+        # 10 jobs en parallèle téléchargent depuis Maven Central, qui répond parfois
+        # 429 (Too Many Requests) : on réessaie plus longtemps avant d'abandonner.
+        run: >-
+          mvn -B -ntp verify
+          -Daether.connector.http.retryHandler.count=6
+          -Daether.connector.http.retryHandler.interval=10000
 
       - name: Lint, typecheck, test & build delivery-service
         if: matrix.service == 'delivery-service'
