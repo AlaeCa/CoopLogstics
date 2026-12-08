@@ -30,7 +30,7 @@ class CommandeServiceTests {
         commandes=mock(CommandeRepository.class); cooperatives=mock(CooperativeRepository.class);
         adresses=mock(AdresseRepository.class); colis=mock(ColisRepository.class);
         access=mock(CooperativeAuthorizationService.class); when(access.requireCooperative(any())).thenAnswer(i -> i.getArgument(0)); references=mock(ReferenceGenerator.class);
-        service=new CommandeService(commandes,cooperatives,adresses,colis,new OrderCoopMapper(),access,references,new CommandeStatusPolicy());
+        service=new CommandeService(commandes,cooperatives,adresses,colis,new OrderCoopMapper(),access,references,new CommandeStatusPolicy(),mock(com.cooplogistics.ordercoop.messaging.OrderOutbox.class));
     }
     ColisRequest parcel(String weight, String volume) {
         return new ColisRequest("DEMO",new BigDecimal(weight),new BigDecimal(volume),false,false,null);

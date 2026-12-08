@@ -148,10 +148,10 @@ class OrderCoopServiceApplicationTests {
     void flywayMigratesV1AndHibernateValidatesPostgres() {
         assertThat(jdbc.queryForObject("select version()", String.class)).startsWith("PostgreSQL 17.");
         flyway.validate();
-        assertThat(flyway.info().current().getVersion().toString()).isEqualTo("2");
+        assertThat(flyway.info().current().getVersion().toString()).isEqualTo("4");
         assertThat(flyway.info().applied()[0].getVersion().toString()).isEqualTo("1");
         assertThat(flyway.info().pending()).isEmpty();
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class)).isEqualTo(4);
         assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
         assertThat(environment.getProperty("spring.jpa.open-in-view", Boolean.class)).isFalse();
         assertThat(environment.getProperty("spring.cloud.config.enabled", Boolean.class)).isFalse();

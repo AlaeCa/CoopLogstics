@@ -1,0 +1,19 @@
+name: cooplogistics-order-events
+services:
+  rabbit:
+    image: rabbitmq:4.1.4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${ORDER_RABBIT_USER:?required}
+      RABBITMQ_DEFAULT_PASS: ${ORDER_RABBIT_PASSWORD:?required}
+    ports:
+      - "127.0.0.1:${ORDER_RABBIT_PORT:-5673}:5672"
+      - "127.0.0.1:${ORDER_RABBIT_UI_PORT:-15673}:15672"
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+volumes:
+  rabbit-data:

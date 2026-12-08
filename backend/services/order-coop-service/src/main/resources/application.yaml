@@ -52,6 +52,9 @@ order-coop:
     cors:
       allowed-origins: ${ORDER_COOP_CORS_ORIGINS:}
 management:
+  health:
+    rabbit:
+      enabled: false
   endpoints:
     web:
       exposure:

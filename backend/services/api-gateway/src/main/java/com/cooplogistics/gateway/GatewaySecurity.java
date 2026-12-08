@@ -41,6 +41,10 @@ class GatewaySecurity {
             .cors(c->c.configurationSource(source))
             .authorizeExchange(a->a
                 .pathMatchers(HttpMethod.GET,"/actuator/health").permitAll()
+                .pathMatchers(HttpMethod.POST,"/api/reclamations/{id}/justificatifs").hasAnyRole(MEMBER,ADMIN,PLATFORM)
+                .pathMatchers(HttpMethod.GET,"/api/reclamations/{id}/justificatifs","/api/reclamations/{id}/justificatifs/{piece}",
+                    "/api/reclamations/{id}/decision","/api/factures/{id}/document","/api/factures/ventilation/{tourneeId}",
+                    "/api/factures/synthese","/api/commandes/{id}/documents-livraison").hasAnyRole(MEMBER,ADMIN,PLATFORM)
                 .pathMatchers(HttpMethod.GET,"/api/commandes","/api/commandes/{id}","/api/commandes/{id}/simulation").hasAnyRole(MEMBER,ADMIN,PLATFORM,TECH)
                 .pathMatchers(HttpMethod.GET,"/api/commandes/{id}/suivi","/api/cooperatives","/api/cooperatives/{id}","/api/reclamations","/api/reclamations/{id}","/api/factures","/api/factures/{id}").hasAnyRole(MEMBER,ADMIN,PLATFORM)
                 .pathMatchers(HttpMethod.GET,"/api/adresses","/api/adresses/{id}","/api/adresses/{id}/geocodage").hasAnyRole(ADMIN,PLATFORM)

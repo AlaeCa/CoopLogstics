@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CooperativeAuthorizationService {
+    public String subject(){return current().keycloakId();}
     private final CooperativePrincipalResolver principals;
     public CooperativeAuthorizationService(CooperativePrincipalResolver principals) { this.principals=principals; }
     private CurrentMember current() { return principals.resolve(SecurityContextHolder.getContext().getAuthentication()); }

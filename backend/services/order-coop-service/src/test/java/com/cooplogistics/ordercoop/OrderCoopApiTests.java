@@ -111,11 +111,14 @@ class OrderCoopApiTests {
         return subject+".MEMBRE_COOP";
     }
     private HttpResponse<String> upload(String token,String format,byte[] bytes) throws Exception {
+        return multipart(token,format,bytes,"/api/imports/commandes?format="+format);
+    }
+    private HttpResponse<String> multipart(String token,String format,byte[] bytes,String path) throws Exception {
         String b="p6-"+UUID.randomUUID();
         var out=new java.io.ByteArrayOutputStream();
         out.write(("--"+b+"\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"orders."+format+"\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes());
         out.write(bytes);out.write(("\r\n--"+b+"--\r\n").getBytes());
-        var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/imports/commandes?format="+format))
+        var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
             .header("Authorization","Bearer "+token).header("Content-Type","multipart/form-data; boundary="+b)
             .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray())).build();
         return http.send(req,HttpResponse.BodyHandlers.ofString());
@@ -137,9 +140,11 @@ class OrderCoopApiTests {
     void importsAreAtomicAndIdempotent(String format) throws Exception {
         String token=member(cooperativeId);
         String row="A,P1,"+adresseId+","+adresseId+",Carton,2.5,0.4,true,false";
+        long eventsBefore=count("order_outbox");
         long before=count("commande");
         var bad=upload(token,format,file(format,row,row.replace("A,P1","B,P2").replace("2.5","-1")));
         assertThat(bad.statusCode()).isEqualTo(400);assertThat(bad.body()).contains("Ligne 3");
+        assertThat(count("order_outbox")).isEqualTo(eventsBefore);
         assertThat(count("commande")).isEqualTo(before);
         assertThat(upload(token,format,file(format,row,row)).statusCode()).isEqualTo(400);
         byte[] valid=file(format,row,row.replace("P1","P2"));
@@ -148,6 +153,7 @@ class OrderCoopApiTests {
         assertThat(json.readTree(upload(token,format,valid).body()).get(0).get("created").asBoolean()).isFalse();
         assertThat(upload(token,format,file(format,row.replace("0.4","1.2"))).statusCode()).isEqualTo(409);
         assertThat(count("commande")).isEqualTo(before+1);
+        assertThat(count("order_outbox")).isEqualTo(eventsBefore+1);
         assertThat(upload(token,format,new byte[]{1,2,3}).statusCode()).isEqualTo(400);
     }
     @Test void claimsInvoicesAndWindowsRespectOwnership() throws Exception {
@@ -169,11 +175,43 @@ class OrderCoopApiTests {
         Long bill=jdbc.queryForObject("insert into facture(commande_id,cooperative_id,numero,date_emission,montant_total,statut_paiement) values(?,?,?,current_date,10,'TEST') returning id",Long.class,id,cooperativeId,UUID.randomUUID().toString());
         assertThat(requestAs(token,"GET","/api/factures/"+bill,null).status()).isEqualTo(200);
         assertThat(requestAs(foreign,"GET","/api/factures/"+bill,null).status()).isEqualTo(404);
+        assertThat(requestAs(token,"GET",claim+"/decision",null).body().get("statut").asString()).isEqualTo("RESOLUE");
+        assertThat(requestAs(token,"GET","/api/factures/"+bill+"/document",null).status()).isEqualTo(200);
+        assertThat(requestAs(foreign,"GET","/api/factures/"+bill+"/document",null).status()).isEqualTo(404);
+        jdbc.update("insert into order_tracking(commande_id,tournee_id) values(?,?)",id,id);
+        jdbc.update("insert into order_finalized_share values(?,1,?,?,10,'MAD',?,now())","test-"+id,id,cooperativeId,UUID.randomUUID());
+        assertThat(requestAs(token,"GET","/api/factures/ventilation/"+id,null).status()).isEqualTo(409);
         String window="{\"collecteDebut\":\"2026-12-10T09:00:00+01:00\",\"collecteFin\":\"2026-12-10T10:00:00+01:00\",\"livraisonDebut\":\"2026-12-10T11:00:00Z\",\"livraisonFin\":\"2026-12-10T12:00:00Z\"}";
         String path="/api/commandes/"+id;
         assertThat(requestAs(token,"PUT",path+"/creneaux",window.replace("12:00:00Z","08:00:00Z")).status()).isEqualTo(400);
         assertThat(requestAs(token,"PUT",path+"/creneaux",window).status()).isEqualTo(200);
         assertThat(requestAs(token,"GET",path+"/suivi",null).body().get("creneaux").isObject()).isTrue();
+    }
+    @Test void privateDocumentsAreAtomic() throws Exception {
+        long order=create().body().get("id").asLong();
+        String token=member(cooperativeId);
+        long other=request("POST","/api/cooperatives",cooperativeBody("P9-"+UUID.randomUUID().toString().substring(0,10))).body().get("id").asLong();
+        String foreign=member(other);
+        var claim=requestAs(token,"POST","/api/reclamations","{\"commandeId\":"+order+",\"type\":\"TEST\",\"description\":\"DEMO phase 9\"}");
+        String base="/api/reclamations/"+claim.body().get("id").asLong()+"/justificatifs";
+        var out=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(1,1,1),"png",out);
+        byte[] data=out.toByteArray();
+        assertThat(multipart(token,"png",new byte[]{1,2,3},base).statusCode()).isEqualTo(400);
+        assertThat(multipart(foreign,"png",data,base).statusCode()).isEqualTo(404);
+        var saved=multipart(token,"png",data,base);
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(201);
+        String path=base+"/"+json.readTree(saved.body()).get("id").asString();
+        var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).header("Authorization","Bearer "+token).build();
+        assertThat(http.send(req,HttpResponse.BodyHandlers.ofByteArray()).body()).isEqualTo(data);
+        assertThat(requestAs(foreign,"GET",path,null).status()).isEqualTo(404);
+        long before=count("justificatif");
+        jdbc.execute("create function fail_p9() returns trigger language plpgsql as $$ begin raise exception 'test'; end $$");
+        jdbc.execute("create trigger fail_p9 before insert on justificatif_objet for each row execute function fail_p9()");
+        try{
+            assertThat(multipart(token,"png",data,base).statusCode()).isEqualTo(500);
+            assertThat(count("justificatif")).isEqualTo(before);
+        }finally{jdbc.execute("drop trigger fail_p9 on justificatif_objet");jdbc.execute("drop function fail_p9()");}
     }
     @Test void createsDetailsAndExactServerTotals() throws Exception {
         Result result=create();
