@@ -83,9 +83,11 @@
 									},
 									"inputs": [
 										{
-											"referenceName": "DelimitedText",
+											"referenceName": "ds_blob_csv_source",
 											"type": "DatasetReference",
-											"parameters": {}
+											"parameters": {
+												"table_name": "@item().table"
+											}
 										}
 									],
 									"outputs": [
@@ -112,15 +114,23 @@
 						"defaultValue": [
 							{
 								"schema": "order",
-								"table": "orders"
+								"table": "commande"
 							},
 							{
 								"schema": "fleet",
-								"table": "vehicles"
+								"table": "vehicule"
 							},
 							{
 								"schema": "routing",
-								"table": "routes"
+								"table": "tournee"
+							},
+							{
+								"schema": "routing",
+								"table": "simulation"
+							},
+							{
+								"schema": "delivery",
+								"table": "livraison"
 							}
 						]
 					}
@@ -129,7 +139,7 @@
 				"lastPublishTime": "2026-12-05T23:02:11Z"
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/DelimitedText')]",
+				"[concat(variables('factoryId'), '/datasets/ds_blob_csv_source')]",
 				"[concat(variables('factoryId'), '/datasets/ds_blob_parquet_raw')]"
 			]
 		},
@@ -269,6 +279,46 @@
 						"container": "staging"
 					},
 					"compressionCodec": "snappy"
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_blob')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_blob_csv_source')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_blob",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"table_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": {
+							"value": "@concat(dataset().table_name, '.csv')",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@concat('source/', dataset().table_name)",
+							"type": "Expression"
+						},
+						"container": "raw"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
 				},
 				"schema": []
 			},
