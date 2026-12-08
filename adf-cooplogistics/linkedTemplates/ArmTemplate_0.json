@@ -206,7 +206,8 @@
 								"value": "@pipeline().parameters.tables",
 								"type": "Expression"
 							},
-							"isSequential": true,
+							"isSequential": false,
+							"batchCount": 10,
 							"activities": [
 								{
 									"name": "Copy_table_to_raw",
@@ -284,11 +285,51 @@
 						"defaultValue": [
 							{
 								"schema": "order",
+								"table": "cooperative"
+							},
+							{
+								"schema": "order",
+								"table": "utilisateur"
+							},
+							{
+								"schema": "order",
+								"table": "adresse"
+							},
+							{
+								"schema": "order",
 								"table": "commande"
+							},
+							{
+								"schema": "order",
+								"table": "colis"
+							},
+							{
+								"schema": "order",
+								"table": "facture"
+							},
+							{
+								"schema": "order",
+								"table": "reclamation"
 							},
 							{
 								"schema": "fleet",
 								"table": "vehicule"
+							},
+							{
+								"schema": "fleet",
+								"table": "chauffeur"
+							},
+							{
+								"schema": "fleet",
+								"table": "affectation_vehicule"
+							},
+							{
+								"schema": "fleet",
+								"table": "disponibilite"
+							},
+							{
+								"schema": "fleet",
+								"table": "maintenance"
 							},
 							{
 								"schema": "routing",
@@ -296,11 +337,43 @@
 							},
 							{
 								"schema": "routing",
+								"table": "arret"
+							},
+							{
+								"schema": "routing",
+								"table": "tournee_commande"
+							},
+							{
+								"schema": "routing",
+								"table": "repartition_cout"
+							},
+							{
+								"schema": "routing",
 								"table": "simulation"
+							},
+							{
+								"schema": "routing",
+								"table": "validation_mutualisation"
 							},
 							{
 								"schema": "delivery",
 								"table": "livraison"
+							},
+							{
+								"schema": "delivery",
+								"table": "preuve_livraison"
+							},
+							{
+								"schema": "delivery",
+								"table": "incident"
+							},
+							{
+								"schema": "delivery",
+								"table": "position_gps"
+							},
+							{
+								"schema": "delivery",
+								"table": "notification"
 							}
 						]
 					}
