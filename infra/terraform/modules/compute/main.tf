@@ -137,6 +137,12 @@ resource "aws_ecs_service" "services" {
 
   enable_execute_command = true
 
+  # Si les nouvelles tâches ne démarrent pas, ECS revient seul à la version précédente.
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
   network_configuration {
     subnets          = var.private_app_subnet_ids
     security_groups  = [var.ecs_tasks_sg_id]
@@ -156,8 +162,10 @@ resource "aws_ecs_service" "services" {
     }
   }
 
+  # task_definition : la CI/CD (backend-deploy.yml) déploie les nouvelles images
+  # (tag = SHA du commit) ; sans cet ignore, un terraform apply remettrait l'ancienne.
   lifecycle {
-    ignore_changes = [desired_count]
+    ignore_changes = [desired_count, task_definition]
   }
 
   tags = {

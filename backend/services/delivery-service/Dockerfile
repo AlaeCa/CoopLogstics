@@ -15,7 +15,8 @@ RUN npm run build
 
 # ---------- 2. Migrations : image ponctuelle qui applique le schéma puis s'arrête ----------
 FROM build AS migrate
-CMD ["npx", "prisma", "migrate", "deploy"]
+USER node
+CMD ["node", "dist/db/migrate.js"]
 
 # ---------- 3. Runtime : image finale, légère et sans root ----------
 FROM base AS runtime

@@ -21,6 +21,11 @@ on:
         options:
           - dev
           - prod
+      apply:
+        description: 'Apply the plan (requires approval on the GitHub environment)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   id-token: write
@@ -83,6 +88,42 @@ jobs:
         if: steps.aws_cfg.outputs.configured == 'true'
         run: terraform plan -no-color -out=tfplan
 
+  # Apply uniquement à la demande (Run workflow + case "apply" cochée), jamais
+  # automatiquement sur un push. Le job passe par l'environnement GitHub dev/prod :
+  # ajoutez des "Required reviewers" sur prod (Settings > Environments).
+  apply:
+    name: Terraform Apply (${{ github.event.inputs.environment }})
+    needs: terraform
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.apply == 'true'
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    concurrency:
+      group: terraform-apply-${{ github.event.inputs.environment }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: infra/terraform/environments/${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-3' }}
+
+      - name: Terraform Init (Remote Backend)
+        run: terraform init -reconfigure -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+
+      - name: Terraform Plan
+        run: terraform plan -no-color -out=tfplan
+
       - name: Terraform Apply
-        if: steps.aws_cfg.outputs.configured == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: terraform apply -auto-approve tfplan

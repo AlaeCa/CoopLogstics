@@ -433,6 +433,11 @@ module "compute" {
         REDIS_URL                   = local.redis_url
         POD_S3_BUCKET               = module.data.pod_bucket_name
         AWS_REGION                  = var.aws_region
+        DB_HOST                     = module.data.rds_endpoint
+        DB_NAME                     = module.data.rds_db_name
+        RABBITMQ_HOST               = local.rabbitmq_host
+        JWT_ISSUER                  = local.keycloak_issuer
+        JWT_AUDIENCE                = "order-coop-api"
         OTEL_SERVICE_NAME           = "delivery-service"
         OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
       }
