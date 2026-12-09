@@ -10,9 +10,10 @@ resource "aws_mq_broker" "rabbitmq" {
   subnet_ids                 = var.deployment_mode == "CLUSTER_MULTI_AZ" ? var.private_app_subnet_ids : [var.private_app_subnet_ids[0]]
   security_groups            = [var.mq_sg_id]
 
+  # Amazon MQ pour RabbitMQ ne chiffre qu'avec une clé gérée par AWS
+  # (les clés KMS du client ne sont acceptées que pour ActiveMQ).
   encryption_options {
-    kms_key_id        = var.kms_key_arn
-    use_aws_owned_key = false
+    use_aws_owned_key = true
   }
 
   logs {

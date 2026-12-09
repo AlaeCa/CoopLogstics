@@ -17,7 +17,7 @@ module "cooplogistics" {
   rds_multi_az                    = false
   redis_node_type                 = "cache.t4g.micro"
   redis_num_cache_clusters        = 1
-  mq_instance_type                = "mq.t3.micro"
+  mq_instance_type                = "mq.m7g.medium" # mq.t3.micro n'est plus proposé pour RabbitMQ
   mq_deployment_mode              = "SINGLE_INSTANCE"
   deletion_protection             = false
   log_retention_days              = 14
