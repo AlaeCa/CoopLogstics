@@ -219,9 +219,10 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT              = "8888"
-        EUREKA_URL        = local.eureka_url
-        EUREKA_SERVER_URL = local.eureka_url # nom attendu par le config-server
+        PORT                                      = "8888"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
       }
     }
 
@@ -261,16 +262,17 @@ module "compute" {
       max_count        = var.max_count
       target_group_arn = module.edge.api_gateway_target_group_arn
       environment = {
-        GATEWAY_PORT                = "8080"
-        GATEWAY_BIND                = "0.0.0.0"
-        EUREKA_URL                  = local.eureka_url
-        EUREKA_SERVER_URL           = local.eureka_url # nom attendu par le config-server
-        CONFIG_SERVER_URL           = local.config_server_url
-        KEYCLOAK_ISSUER_URI         = local.keycloak_issuer
-        GATEWAY_REDIS_URL           = local.redis_url
-        DELIVERY_INTERNAL_URI       = "http://delivery-service.cooplogistics.local:8094"
-        OTEL_SERVICE_NAME           = "api-gateway"
-        OTEL_EXPORTER_OTLP_ENDPOINT = local.otel_endpoint
+        GATEWAY_PORT                              = "8080"
+        GATEWAY_BIND                              = "0.0.0.0"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
+        CONFIG_SERVER_URL                         = local.config_server_url
+        KEYCLOAK_ISSUER_URI                       = local.keycloak_issuer
+        GATEWAY_REDIS_URL                         = local.redis_url
+        DELIVERY_INTERNAL_URI                     = "http://delivery-service.cooplogistics.local:8094"
+        OTEL_SERVICE_NAME                         = "api-gateway"
+        OTEL_EXPORTER_OTLP_ENDPOINT               = local.otel_endpoint
       }
     }
 
@@ -283,12 +285,13 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                   = "8084"
-        SPRING_PROFILES_ACTIVE = "discovery"
-        EUREKA_URL             = local.eureka_url
-        EUREKA_SERVER_URL      = local.eureka_url # nom attendu par le config-server
-        CONFIG_SERVER_URL      = local.config_server_url
-        SPRING_DATASOURCE_URL  = "${local.rds_jdbc_base}&currentSchema=order"
+        PORT                                      = "8084"
+        SPRING_PROFILES_ACTIVE                    = "discovery"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
+        CONFIG_SERVER_URL                         = local.config_server_url
+        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=order"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "public" # les entités imposent @Table(schema = "public")
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_order_coop"
@@ -320,11 +323,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8081"
-        EUREKA_URL            = local.eureka_url
-        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=fleet"
+        PORT                                      = "8081"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
+        CONFIG_SERVER_URL                         = local.config_server_url
+        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=fleet"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "fleet"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_chauffeur"
@@ -348,11 +352,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8082"
-        EUREKA_URL            = local.eureka_url
-        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=fleet"
+        PORT                                      = "8082"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
+        CONFIG_SERVER_URL                         = local.config_server_url
+        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=fleet"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "fleet"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_vehicule"
@@ -376,11 +381,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8086"
-        EUREKA_URL            = local.eureka_url
-        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
+        PORT                                      = "8086"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
+        CONFIG_SERVER_URL                         = local.config_server_url
+        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=routing"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "routing"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_cost_allocation"
@@ -404,11 +410,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8083"
-        EUREKA_URL            = local.eureka_url
-        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
+        PORT                                      = "8083"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
+        CONFIG_SERVER_URL                         = local.config_server_url
+        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=routing"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "routing"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_tournee"
@@ -438,11 +445,12 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT                  = "8085"
-        EUREKA_URL            = local.eureka_url
-        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
-        CONFIG_SERVER_URL     = local.config_server_url
-        SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
+        PORT                                      = "8085"
+        EUREKA_URL                                = local.eureka_url
+        EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
+        SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
+        CONFIG_SERVER_URL                         = local.config_server_url
+        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=routing"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "routing"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_simulation"
