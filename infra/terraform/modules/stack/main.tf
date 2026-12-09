@@ -219,8 +219,9 @@ module "compute" {
       min_count     = var.desired_count
       max_count     = var.max_count
       environment = {
-        PORT       = "8888"
-        EUREKA_URL = local.eureka_url
+        PORT              = "8888"
+        EUREKA_URL        = local.eureka_url
+        EUREKA_SERVER_URL = local.eureka_url # nom attendu par le config-server
       }
     }
 
@@ -263,6 +264,7 @@ module "compute" {
         GATEWAY_PORT                = "8080"
         GATEWAY_BIND                = "0.0.0.0"
         EUREKA_URL                  = local.eureka_url
+        EUREKA_SERVER_URL           = local.eureka_url # nom attendu par le config-server
         CONFIG_SERVER_URL           = local.config_server_url
         KEYCLOAK_ISSUER_URI         = local.keycloak_issuer
         GATEWAY_REDIS_URL           = local.redis_url
@@ -284,18 +286,22 @@ module "compute" {
         PORT                   = "8084"
         SPRING_PROFILES_ACTIVE = "discovery"
         EUREKA_URL             = local.eureka_url
+        EUREKA_SERVER_URL      = local.eureka_url # nom attendu par le config-server
         CONFIG_SERVER_URL      = local.config_server_url
         SPRING_DATASOURCE_URL  = "${local.rds_jdbc_base}&currentSchema=order"
         # Flyway dans le schéma du service, avec son propre historique
-        SPRING_FLYWAY_DEFAULT_SCHEMA = "order"
+        SPRING_FLYWAY_DEFAULT_SCHEMA = "public" # les entités imposent @Table(schema = "public")
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_order_coop"
-        KEYCLOAK_ISSUER_URI          = local.keycloak_issuer
-        SPRING_RABBITMQ_HOST         = local.rabbitmq_host
-        SPRING_RABBITMQ_PORT         = "5671"
-        SPRING_RABBITMQ_SSL_ENABLED  = "true"
-        NOMINATIM_BASE_URL           = var.nominatim_base_url
-        OTEL_SERVICE_NAME            = "order-coop-service"
-        OTEL_EXPORTER_OTLP_ENDPOINT  = local.otel_endpoint
+
+        SPRING_FLYWAY_BASELINE_VERSION    = "0" # schéma partagé non vide : V1 doit quand même s'exécuter
+        SPRING_FLYWAY_BASELINE_ON_MIGRATE = "true"
+        KEYCLOAK_ISSUER_URI               = local.keycloak_issuer
+        SPRING_RABBITMQ_HOST              = local.rabbitmq_host
+        SPRING_RABBITMQ_PORT              = "5671"
+        SPRING_RABBITMQ_SSL_ENABLED       = "true"
+        NOMINATIM_BASE_URL                = var.nominatim_base_url
+        OTEL_SERVICE_NAME                 = "order-coop-service"
+        OTEL_EXPORTER_OTLP_ENDPOINT       = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -316,13 +322,16 @@ module "compute" {
       environment = {
         PORT                  = "8081"
         EUREKA_URL            = local.eureka_url
+        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
         CONFIG_SERVER_URL     = local.config_server_url
         SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=fleet"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "fleet"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_chauffeur"
-        OTEL_SERVICE_NAME            = "chauffeur"
-        OTEL_EXPORTER_OTLP_ENDPOINT  = local.otel_endpoint
+
+        SPRING_FLYWAY_BASELINE_VERSION = "0" # schéma partagé non vide : V1 doit quand même s'exécuter
+        OTEL_SERVICE_NAME              = "chauffeur"
+        OTEL_EXPORTER_OTLP_ENDPOINT    = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -341,13 +350,16 @@ module "compute" {
       environment = {
         PORT                  = "8082"
         EUREKA_URL            = local.eureka_url
+        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
         CONFIG_SERVER_URL     = local.config_server_url
         SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=fleet"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "fleet"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_vehicule"
-        OTEL_SERVICE_NAME            = "vehicule"
-        OTEL_EXPORTER_OTLP_ENDPOINT  = local.otel_endpoint
+
+        SPRING_FLYWAY_BASELINE_VERSION = "0" # schéma partagé non vide : V1 doit quand même s'exécuter
+        OTEL_SERVICE_NAME              = "vehicule"
+        OTEL_EXPORTER_OTLP_ENDPOINT    = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -366,13 +378,16 @@ module "compute" {
       environment = {
         PORT                  = "8086"
         EUREKA_URL            = local.eureka_url
+        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
         CONFIG_SERVER_URL     = local.config_server_url
         SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "routing"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_cost_allocation"
-        OTEL_SERVICE_NAME            = "cost-allocation"
-        OTEL_EXPORTER_OTLP_ENDPOINT  = local.otel_endpoint
+
+        SPRING_FLYWAY_BASELINE_VERSION = "0" # schéma partagé non vide : V1 doit quand même s'exécuter
+        OTEL_SERVICE_NAME              = "cost-allocation"
+        OTEL_EXPORTER_OTLP_ENDPOINT    = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -391,17 +406,20 @@ module "compute" {
       environment = {
         PORT                  = "8083"
         EUREKA_URL            = local.eureka_url
+        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
         CONFIG_SERVER_URL     = local.config_server_url
         SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "routing"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_tournee"
-        SPRING_RABBITMQ_HOST         = local.rabbitmq_host
-        SPRING_RABBITMQ_PORT         = "5671"
-        SPRING_RABBITMQ_SSL_ENABLED  = "true"
-        OSRM_BASE_URL                = var.osrm_base_url
-        OTEL_SERVICE_NAME            = "tournee"
-        OTEL_EXPORTER_OTLP_ENDPOINT  = local.otel_endpoint
+
+        SPRING_FLYWAY_BASELINE_VERSION = "0" # schéma partagé non vide : V1 doit quand même s'exécuter
+        SPRING_RABBITMQ_HOST           = local.rabbitmq_host
+        SPRING_RABBITMQ_PORT           = "5671"
+        SPRING_RABBITMQ_SSL_ENABLED    = "true"
+        OSRM_BASE_URL                  = var.osrm_base_url
+        OTEL_SERVICE_NAME              = "tournee"
+        OTEL_EXPORTER_OTLP_ENDPOINT    = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
@@ -422,14 +440,17 @@ module "compute" {
       environment = {
         PORT                  = "8085"
         EUREKA_URL            = local.eureka_url
+        EUREKA_SERVER_URL     = local.eureka_url # nom attendu par le config-server
         CONFIG_SERVER_URL     = local.config_server_url
         SPRING_DATASOURCE_URL = "${local.rds_jdbc_base}&currentSchema=routing"
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "routing"
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_simulation"
-        OSRM_BASE_URL                = var.osrm_base_url
-        OTEL_SERVICE_NAME            = "simulation"
-        OTEL_EXPORTER_OTLP_ENDPOINT  = local.otel_endpoint
+
+        SPRING_FLYWAY_BASELINE_VERSION = "0" # schéma partagé non vide : V1 doit quand même s'exécuter
+        OSRM_BASE_URL                  = var.osrm_base_url
+        OTEL_SERVICE_NAME              = "simulation"
+        OTEL_EXPORTER_OTLP_ENDPOINT    = local.otel_endpoint
       }
       secrets = {
         SPRING_DATASOURCE_USERNAME = "${module.secrets.rds_secret_arn}:username::"
