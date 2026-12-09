@@ -15,15 +15,16 @@ resource "aws_db_parameter_group" "postgres" {
   family = "postgres17"
 
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot" # valeur enregistrée par AWS ; évite une modification à chaque plan
   }
 }
 
 resource "aws_db_instance" "postgres" {
   identifier     = "${var.name_prefix}-postgres"
   engine         = "postgres"
-  engine_version = "17.2"
+  engine_version = "17" # version majeure seule : AWS choisit la mineure disponible (17.2 a été retirée)
   instance_class = var.rds_instance_class
 
   allocated_storage     = var.rds_allocated_storage
