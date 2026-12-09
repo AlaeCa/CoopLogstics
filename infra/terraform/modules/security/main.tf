@@ -48,6 +48,14 @@ resource "aws_security_group" "ecs_tasks" {
   }
 
   ingress {
+    description     = "From ALB to Keycloak management port (health checks)"
+    from_port       = 9000
+    to_port         = 9000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+
+  ingress {
     description = "Inter-service communication (Eureka, Config, Microservices)"
     from_port   = 0
     to_port     = 65535

@@ -137,6 +137,10 @@ resource "aws_ecs_service" "services" {
 
   enable_execute_command = true
 
+  # Laisse le temps de démarrer (premier lancement de Keycloak : 1 à 2 min)
+  # avant que les health checks de l'ALB ne puissent arrêter la tâche.
+  health_check_grace_period_seconds = each.value.target_group_arn != null ? 300 : null
+
   # Si les nouvelles tâches ne démarrent pas, ECS revient seul à la version précédente.
   deployment_circuit_breaker {
     enable   = true
