@@ -130,8 +130,8 @@ export function OrdersPage() {
   return (
     <div>
       <PageHeader
-        title="Orders, Claims & Bills"
-        description="Manage cooperative transport orders, customer claims, and invoices (order-coop-service)."
+        title="Commandes, réclamations & factures"
+        description="Commandes de transport des coopératives, réclamations et factures (order-coop-service)."
         actions={
           <button
             onClick={() => setOrderModalOpen(true)}

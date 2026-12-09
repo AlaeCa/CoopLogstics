@@ -34,10 +34,12 @@ locals {
   eureka_url        = "http://discovery.cooplogistics.local:8761/eureka/"
   config_server_url = "http://server-config.cooplogistics.local:8888"
   otel_endpoint     = "http://jaeger-otel.cooplogistics.local:4318"
-  keycloak_issuer   = "${module.edge.auth_url}/realms/cooplogistics"
-  redis_url         = "rediss://${module.data.redis_primary_endpoint}:${module.data.redis_port}"
-  rds_jdbc_base     = "jdbc:postgresql://${module.data.rds_endpoint}/${module.data.rds_db_name}?sslmode=require"
-  rabbitmq_host     = replace(replace(module.messaging.amqps_endpoint, "amqps://", ""), ":5671", "")
+  # Sans domaine, l'adresse publique HTTPS est celle de CloudFront (qui relaie vers l'ALB)
+  public_auth_url = var.domain_name == "" ? "https://${module.frontend.cloudfront_domain_name}" : module.edge.auth_url
+  keycloak_issuer = "${local.public_auth_url}/realms/cooplogistics"
+  redis_url       = "rediss://${module.data.redis_primary_endpoint}:${module.data.redis_port}"
+  rds_jdbc_base   = "jdbc:postgresql://${module.data.rds_endpoint}/${module.data.rds_db_name}?sslmode=require"
+  rabbitmq_host   = replace(replace(module.messaging.amqps_endpoint, "amqps://", ""), ":5671", "")
 }
 
 # -----------------------------------------------------------------------------
@@ -171,6 +173,8 @@ module "frontend" {
   hosted_zone_id      = var.hosted_zone_id
   acm_certificate_arn = var.cloudfront_acm_certificate_arn
   force_destroy       = var.environment != "prod"
+  # Sans domaine (dev), CloudFront fournit le HTTPS pour l'API et Keycloak
+  api_origin_domain = var.domain_name == "" ? module.edge.alb_dns_name : ""
 }
 
 module "observability" {
@@ -243,6 +247,9 @@ module "compute" {
         KC_HTTP_ENABLED    = "true"
         KC_PROXY_HEADERS   = "xforwarded"
         KC_HOSTNAME_STRICT = "false"
+        # URL publique fixe (issuer HTTPS) ; les appels internes gardent leur propre hote
+        KC_HOSTNAME                     = local.public_auth_url
+        KC_HOSTNAME_BACKCHANNEL_DYNAMIC = "true"
       }
       secrets = {
         KC_DB_USERNAME              = "${module.secrets.rds_secret_arn}:username::"

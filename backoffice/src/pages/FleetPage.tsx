@@ -188,8 +188,8 @@ export function FleetPage() {
   return (
     <div>
       <PageHeader
-        title="Fleet & Maintenance"
-        description="Manage vehicles, driver-vehicle assignments, and maintenance windows (vehicule service)."
+        title="Véhicules & maintenance"
+        description="Véhicules, affectations chauffeur-véhicule et maintenances (service vehicule)."
         actions={
           <>
             {tab === 'vehicules' && (

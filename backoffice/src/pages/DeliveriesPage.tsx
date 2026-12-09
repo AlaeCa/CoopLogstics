@@ -97,8 +97,8 @@ export function DeliveriesPage() {
   return (
     <div>
       <PageHeader
-        title="Delivery Execution & Tracking"
-        description="Monitor and update last-mile delivery statuses (delivery-service)."
+        title="Livraisons & suivi"
+        description="Suivi et mise à jour du statut des livraisons (delivery-service)."
         actions={
           <>
             <select

@@ -109,8 +109,8 @@ export function DriversPage() {
   return (
     <div>
       <PageHeader
-        title="Drivers & Availability"
-        description="Manage driver profiles, Keycloak links, and availability windows (chauffeur-service)."
+        title="Chauffeurs & disponibilités"
+        description="Profils chauffeurs, rattachement Keycloak et créneaux de disponibilité (chauffeur-service)."
         actions={
           <>
             <button

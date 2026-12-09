@@ -88,8 +88,8 @@ export function CooperativesPage() {
   return (
     <div>
       <PageHeader
-        title="Cooperatives & Addresses"
-        description="Manage member cooperatives and pickup/delivery hubs (order-coop-service)."
+        title="Coopératives & adresses"
+        description="Coopératives membres et adresses de collecte / livraison (order-coop-service)."
         actions={
           <>
             <button

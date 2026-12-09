@@ -1,4 +1,14 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  completeLoginIfNeeded,
+  freshSession,
+  loadSession,
+  login as oidcLogin,
+  logout as oidcLogout,
+  profileFrom,
+  type OidcSession,
+  type UserProfile,
+} from '../auth/oidc';
 import {
   demoAdresses,
   demoAffectations,
@@ -75,10 +85,18 @@ interface BackofficeContextValue {
   setMode: (m: DataMode) => void;
   gatewayUrl: string;
   setGatewayUrl: (url: string) => void;
-  authToken: string;
-  setAuthToken: (token: string) => void;
+  auth: AuthState;
   api: ReturnType<typeof createApiClient>;
   demo: DemoStore;
+}
+
+export interface AuthState {
+  ready: boolean;
+  user: UserProfile | null;
+  expiresAt: number | null;
+  error: string | null;
+  login: () => void;
+  logout: () => void;
 }
 
 const BackofficeContext = createContext<BackofficeContextValue | null>(null);
@@ -90,8 +108,46 @@ export function BackofficeProvider({ children }: { children: React.ReactNode }) 
   const [gatewayUrl, setGatewayUrlState] = useState<string>(
     () => localStorage.getItem('coop_gateway_url') || ''
   );
-  const [authToken, setAuthTokenState] = useState<string>(
-    () => localStorage.getItem('coop_auth_token') || ''
+  const [session, setSession] = useState<OidcSession | null>(() => loadSession());
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  // Ancien stockage du jeton collé à la main : on le supprime.
+  useEffect(() => localStorage.removeItem('coop_auth_token'), []);
+
+  // Retour de Keycloak (?code=...) : échange du code contre les jetons.
+  useEffect(() => {
+    completeLoginIfNeeded()
+      .then((result) => {
+        if (result) {
+          setSession(result.session);
+          localStorage.setItem('coop_mode', 'live');
+          setModeState('live');
+          if (result.returnTo !== window.location.pathname) window.history.replaceState({}, '', result.returnTo);
+        }
+      })
+      .catch((err: Error) => setAuthError(err.message))
+      .finally(() => setAuthReady(true));
+  }, []);
+
+  const getToken = useCallback(async () => {
+    const fresh = await freshSession(sessionRef.current);
+    if (fresh !== sessionRef.current) setSession(fresh);
+    return fresh?.accessToken ?? null;
+  }, []);
+
+  const auth: AuthState = useMemo(
+    () => ({
+      ready: authReady,
+      user: session ? profileFrom(session) : null,
+      expiresAt: session?.expiresAt ?? null,
+      error: authError,
+      login: () => void oidcLogin(),
+      logout: () => oidcLogout(sessionRef.current),
+    }),
+    [authReady, session, authError]
   );
 
   const setMode = (m: DataMode) => {
@@ -102,14 +158,14 @@ export function BackofficeProvider({ children }: { children: React.ReactNode }) 
     localStorage.setItem('coop_gateway_url', url);
     setGatewayUrlState(url);
   };
-  const setAuthToken = (token: string) => {
-    localStorage.setItem('coop_auth_token', token);
-    setAuthTokenState(token);
-  };
-
   const api = useMemo(
-    () => createApiClient({ baseUrl: gatewayUrl, token: authToken }),
-    [gatewayUrl, authToken]
+    () =>
+      createApiClient({
+        baseUrl: gatewayUrl,
+        getToken,
+        onUnauthorized: () => setSession(null),
+      }),
+    [gatewayUrl, getToken]
   );
 
   const [cooperatives, setCooperatives] = useState(demoCooperatives);
@@ -163,7 +219,7 @@ export function BackofficeProvider({ children }: { children: React.ReactNode }) 
 
   return (
     <BackofficeContext.Provider
-      value={{ mode, setMode, gatewayUrl, setGatewayUrl, authToken, setAuthToken, api, demo }}
+      value={{ mode, setMode, gatewayUrl, setGatewayUrl, auth, api, demo }}
     >
       {children}
     </BackofficeContext.Provider>

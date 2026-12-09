@@ -119,8 +119,8 @@ export function RoutesPage() {
   return (
     <div>
       <PageHeader
-        title="Pooled Routes (Tournées)"
-        description="Plan multi-cooperative routes, inspect ordered stops, and manage lifecycle status (tournee service)."
+        title="Tournées mutualisées"
+        description="Planification des tournées multi-coopératives, arrêts et cycle de vie (service tournee)."
         actions={
           <button
             onClick={() => setCreateOpen(true)}

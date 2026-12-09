@@ -15,55 +15,56 @@ import { ErrorBanner, PageHeader, StatCard, StatusBadge, formatCurrency, formatD
 import { useBackoffice } from '../context/BackofficeContext';
 
 export function DashboardPage() {
-  const { mode, api, demo } = useBackoffice();
+  const { mode, api, demo, auth } = useBackoffice();
   const [error, setError] = useState<string | null>(null);
+  type Count = number | null; // null = indisponible (route non publiée ou refusée)
   const [liveCounts, setLiveCounts] = useState<{
-    coops: number;
-    vehicules: number;
-    chauffeurs: number;
-    tournees: number;
-    simulations: number;
-    deliveries: number;
+    coops: Count;
+    vehicules: Count;
+    chauffeurs: Count;
+    simulations: Count;
   } | null>(null);
+  const live = mode === 'live';
 
   useEffect(() => {
-    if (mode === 'demo') {
+    if (!live || !auth.user) {
       setError(null);
       setLiveCounts(null);
       return;
     }
     let cancelled = false;
     (async () => {
-      try {
-        setError(null);
-        const [coops, vehicules, chauffeurs, tournees, simulations, deliveries] = await Promise.all([
-          api.cooperatives.list({ size: 1 }),
-          api.vehicules.list({ size: 1 }),
-          api.chauffeurs.list({ size: 1 }),
-          api.tournees.list({ size: 1 }),
-          api.simulations.list({ size: 1 }),
-          api.deliveries.list(),
-        ]);
-        if (!cancelled) {
-          setLiveCounts({
-            coops: coops.totalElements,
-            vehicules: vehicules.totalElements,
-            chauffeurs: chauffeurs.totalElements,
-            tournees: tournees.totalElements,
-            simulations: simulations.totalElements,
-            deliveries: deliveries.length,
-          });
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to fetch live dashboard metrics');
-        }
+      setError(null);
+      // allSettled : un service indisponible ne bloque pas les autres indicateurs
+      const [coops, vehicules, chauffeurs, simulations] = await Promise.allSettled([
+        api.cooperatives.list({ size: 1 }),
+        api.vehicules.list({ size: 1 }),
+        api.chauffeurs.list({ size: 1 }),
+        api.simulations.list({ size: 1 }),
+      ]);
+      if (cancelled) return;
+      const total = (r: PromiseSettledResult<{ totalElements: number }>) =>
+        r.status === 'fulfilled' ? r.value.totalElements : null;
+      setLiveCounts({
+        coops: total(coops),
+        vehicules: total(vehicules),
+        chauffeurs: total(chauffeurs),
+        simulations: total(simulations),
+      });
+      if (coops.status === 'rejected') {
+        setError(coops.reason instanceof Error ? coops.reason.message : 'Indicateurs indisponibles');
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [mode, api]);
+  }, [live, auth.user, api]);
+
+  const liveSubtitle = (value: Count | undefined) =>
+    !auth.user ? 'Connexion requise' : value == null ? 'Non publié par la gateway' : 'Données en direct';
+
+  const show = (liveValue: Count | undefined, demoValue: number) =>
+    live ? (liveValue ?? '—') : demoValue;
 
   const totalSavings = demo.simulations.reduce((acc, s) => acc + s.economieEstimee, 0);
   const pendingValidations = demo.validations.filter((v) => v.statut === 'EN_ATTENTE').length;
@@ -71,38 +72,44 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title="Operations Dashboard"
-        description="Unified overview across all 7 CoopLogistics transport pooling microservices."
+        title="Tableau de bord"
+        description="Vue d’ensemble des commandes, de la flotte et de la mutualisation."
       />
 
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      {live && !auth.user && (
+        <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+          Connectez-vous pour afficher les indicateurs en direct.{' '}
+          <button onClick={auth.login} className="font-semibold underline underline-offset-2">Se connecter</button>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Cooperatives"
-          value={liveCounts ? liveCounts.coops : demo.cooperatives.length}
-          subtitle={`${demo.cooperatives.filter((c) => c.statut === 'ACTIVE').length} active in pool`}
+          title="Coopératives"
+          value={show(liveCounts?.coops, demo.cooperatives.length)}
+          subtitle={live ? liveSubtitle(liveCounts?.coops) : `${demo.cooperatives.filter((c) => c.statut === 'ACTIVE').length} actives dans le pool`}
           icon={<Building2 className="h-5 w-5" />}
           accent="bg-emerald-50 text-emerald-600"
         />
         <StatCard
-          title="Fleet Vehicles"
-          value={liveCounts ? liveCounts.vehicules : demo.vehicules.length}
-          subtitle={`${demo.vehicules.filter((v) => v.statut === 'DISPONIBLE').length} available`}
+          title="Véhicules"
+          value={show(liveCounts?.vehicules, demo.vehicules.length)}
+          subtitle={live ? liveSubtitle(liveCounts?.vehicules) : `${demo.vehicules.filter((v) => v.statut === 'DISPONIBLE').length} disponibles`}
           icon={<Truck className="h-5 w-5" />}
           accent="bg-sky-50 text-sky-600"
         />
         <StatCard
-          title="Active Drivers"
-          value={liveCounts ? liveCounts.chauffeurs : demo.chauffeurs.length}
-          subtitle={`${demo.chauffeurs.filter((c) => c.statut === 'ACTIF').length} active`}
+          title="Chauffeurs"
+          value={show(liveCounts?.chauffeurs, demo.chauffeurs.length)}
+          subtitle={live ? liveSubtitle(liveCounts?.chauffeurs) : `${demo.chauffeurs.filter((c) => c.statut === 'ACTIF').length} actifs`}
           icon={<UserCheck className="h-5 w-5" />}
           accent="bg-indigo-50 text-indigo-600"
         />
         <StatCard
-          title="Estimated Savings"
-          value={formatCurrency(totalSavings)}
-          subtitle={`Across ${liveCounts ? liveCounts.simulations : demo.simulations.length} simulations`}
+          title="Économies estimées"
+          value={live ? '—' : formatCurrency(totalSavings)}
+          subtitle={live ? 'Calcul disponible quand simulation-service sera publié' : `Sur ${demo.simulations.length} simulations`}
           icon={<Calculator className="h-5 w-5" />}
           accent="bg-amber-50 text-amber-600"
         />
