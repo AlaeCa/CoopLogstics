@@ -294,7 +294,7 @@ module "compute" {
         EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
         SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
         CONFIG_SERVER_URL                         = local.config_server_url
-        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=order"
+        SPRING_DATASOURCE_URL                     = "${local.rds_jdbc_base}&currentSchema=public" # Cooperative impose schema = "public" : tout le service reste dans public
         # Flyway dans le schéma du service, avec son propre historique
         SPRING_FLYWAY_DEFAULT_SCHEMA = "public" # les entités imposent @Table(schema = "public")
         SPRING_FLYWAY_TABLE          = "flyway_schema_history_order_coop"
