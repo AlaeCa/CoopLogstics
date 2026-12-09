@@ -69,7 +69,7 @@ data "aws_subnet" "existing_private_app" {
 
 check "verify_existing_vpc_dns" {
   assert {
-    condition     = !local.use_existing_vpc || (data.aws_vpc.existing[0].enable_dns_support && data.aws_vpc.existing[0].enable_dns_hostnames)
+    condition     = local.use_existing_vpc ? (data.aws_vpc.existing[0].enable_dns_support && data.aws_vpc.existing[0].enable_dns_hostnames) : true
     error_message = "Existing VPC must have enable_dns_support and enable_dns_hostnames enabled for Cloud Map, RDS, and Amazon MQ."
   }
 }
