@@ -1,0 +1,6 @@
+{
+	"name": "shir-aws",
+	"properties": {
+		"type": "SelfHosted"
+	}
+}
