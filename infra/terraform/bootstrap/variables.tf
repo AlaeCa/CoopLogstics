@@ -15,6 +15,12 @@ variable "state_bucket_name" {
   type        = string
 }
 
+variable "github_repository_ids" {
+  description = "Repository with immutable IDs as sent in GitHub's OIDC sub claim, e.g. 'owner@123/repo@456' (empty to disable)."
+  type        = string
+  default     = ""
+}
+
 variable "github_repository" {
   description = "GitHub repository in 'owner/repo' format allowed to assume the CI/CD OIDC role."
   type        = string

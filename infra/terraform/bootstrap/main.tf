@@ -1,5 +1,15 @@
 data "aws_caller_identity" "current" {}
 
+locals {
+  # GitHub envoie le "sub" OIDC soit au format classique (repo:owner/repo:...),
+  # soit au format avec identifiants immuables (repo:owner@id/repo@id:...).
+  # Le second résiste au renommage ou à la recréation d'un dépôt du même nom.
+  github_oidc_subjects = compact([
+    "repo:${var.github_repository}:*",
+    var.github_repository_ids != "" ? "repo:${var.github_repository_ids}:*" : "",
+  ])
+}
+
 # -----------------------------------------------------------------------------
 # Terraform Remote State Bucket (with S3 native lockfile support in TF >= 1.10)
 # -----------------------------------------------------------------------------
@@ -100,7 +110,7 @@ resource "aws_iam_role" "github_actions" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:*"
+            "token.actions.githubusercontent.com:sub" = local.github_oidc_subjects
           }
         }
       }
