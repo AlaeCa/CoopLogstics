@@ -287,6 +287,9 @@ module "compute" {
       environment = {
         PORT                                      = "8084"
         SPRING_PROFILES_ACTIVE                    = "discovery"
+        SERVER_ADDRESS                            = "0.0.0.0" # application.yaml force 127.0.0.1 (usage local)
+        ORDER_COOP_HOSTNAME                       = "order-coop-service.cooplogistics.local"
+        EUREKA_INSTANCE_PREFER_IP_ADDRESS         = "false" # Eureka annonce le nom Cloud Map, pas 127.0.0.1
         EUREKA_URL                                = local.eureka_url
         EUREKA_SERVER_URL                         = local.eureka_url # nom attendu par le config-server
         SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS = "10.0."          # sinon Eureka annonce l'IP link-local 169.254.x de Fargate
