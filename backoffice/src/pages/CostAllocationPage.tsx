@@ -74,8 +74,8 @@ export function CostAllocationPage() {
   return (
     <div>
       <PageHeader
-        title="Cost Allocation"
-        description="Split pooled route expenses across participating cooperatives (cost-allocation service)."
+        title="Répartition des coûts"
+        description="Partage du coût des tournées mutualisées entre coopératives participantes (cost-allocation)."
         actions={
           <button
             onClick={() => setCalcOpen(true)}

@@ -49,8 +49,8 @@ export function ValidationsPage() {
   return (
     <div>
       <PageHeader
-        title="Pooling Validations"
-        description="Approve or reject shared route participation per cooperative before dispatch (tournee service)."
+        title="Validations de mutualisation"
+        description="Accepter ou refuser la participation de chaque coopérative avant le départ (service tournee)."
         actions={
           mode === 'live' && (
             <select

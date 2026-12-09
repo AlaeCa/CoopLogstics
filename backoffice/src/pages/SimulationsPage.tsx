@@ -144,8 +144,8 @@ export function SimulationsPage() {
   return (
     <div>
       <PageHeader
-        title="Pre-Trip Simulations"
-        description="Compare standalone vs. pooled transport costs and convert profitable simulations into routes (simulation-service)."
+        title="Simulations avant tournée"
+        description="Comparer le coût seul et mutualisé, puis convertir les simulations rentables en tournées (simulation-service)."
         actions={
           <button
             onClick={() => setCreateOpen(true)}

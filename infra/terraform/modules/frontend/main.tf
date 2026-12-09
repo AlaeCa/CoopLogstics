@@ -38,6 +38,29 @@ resource "aws_cloudfront_origin_access_control" "backoffice" {
   signing_protocol                  = "sigv4"
 }
 
+# Routage SPA : les chemins sans extension renvoient index.html.
+# Remplace les custom_error_response qui s'appliqueraient aussi aux erreurs de l'API.
+resource "aws_cloudfront_function" "spa_rewrite" {
+  name    = "${var.name_prefix}-spa-rewrite"
+  runtime = "cloudfront-js-2.0"
+  comment = "Reecrit les routes React vers /index.html"
+  publish = true
+  code    = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      var uri = request.uri;
+      if (uri !== '/' && uri.indexOf('.') === -1) {
+        request.uri = '/index.html';
+      }
+      return request;
+    }
+  EOT
+}
+
+locals {
+  api_paths = var.api_origin_domain != "" ? ["/api/*", "/deliveries", "/deliveries/*", "/realms/*", "/resources/*"] : []
+}
+
 resource "aws_cloudfront_distribution" "backoffice" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -51,6 +74,46 @@ resource "aws_cloudfront_distribution" "backoffice" {
     domain_name              = aws_s3_bucket.backoffice.bucket_regional_domain_name
     origin_id                = "s3-backoffice"
     origin_access_control_id = aws_cloudfront_origin_access_control.backoffice.id
+  }
+
+  dynamic "origin" {
+    for_each = var.api_origin_domain != "" ? [1] : []
+    content {
+      domain_name = var.api_origin_domain
+      origin_id   = "alb-api"
+
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "http-only" # pas de domaine en dev : l'ALB n'a qu'un listener HTTP
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
+    }
+  }
+
+  # API, livraisons et Keycloak : jamais mis en cache, tous les en-tetes transmis (Authorization, cookies)
+  dynamic "ordered_cache_behavior" {
+    for_each = local.api_paths
+    content {
+      path_pattern           = ordered_cache_behavior.value
+      target_origin_id       = "alb-api"
+      allowed_methods        = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+      cached_methods         = ["GET", "HEAD"]
+      viewer_protocol_policy = "redirect-to-https"
+      compress               = true
+
+      forwarded_values {
+        query_string = true
+        headers      = ["*"]
+        cookies {
+          forward = "all"
+        }
+      }
+
+      min_ttl     = 0
+      default_ttl = 0
+      max_ttl     = 0
+    }
   }
 
   default_cache_behavior {
@@ -70,19 +133,11 @@ resource "aws_cloudfront_distribution" "backoffice" {
     min_ttl     = 0
     default_ttl = 3600
     max_ttl     = 86400
-  }
 
-  # SPA client-side routing fallback for React Router
-  custom_error_response {
-    error_code         = 403
-    response_code      = 200
-    response_page_path = "/index.html"
-  }
-
-  custom_error_response {
-    error_code         = 404
-    response_code      = 200
-    response_page_path = "/index.html"
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_rewrite.arn
+    }
   }
 
   restrictions {

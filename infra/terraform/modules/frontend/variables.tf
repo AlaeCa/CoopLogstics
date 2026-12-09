@@ -31,3 +31,9 @@ variable "force_destroy" {
   type        = bool
   default     = false
 }
+
+variable "api_origin_domain" {
+  description = "DNS de l'ALB : si renseigné, CloudFront sert aussi l'API et Keycloak (même origine HTTPS que le backoffice)"
+  type        = string
+  default     = ""
+}

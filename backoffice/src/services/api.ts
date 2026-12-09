@@ -54,7 +54,10 @@ import type {
 
 export interface ApiConfig {
   baseUrl: string;
-  token: string;
+  /** Jeton d'accès courant (rafraîchi si besoin) ; null = non connecté. */
+  getToken: () => Promise<string | null>;
+  /** Appelé sur 401 : la session est expirée ou invalide. */
+  onUnauthorized?: () => void;
 }
 
 export class ApiError extends Error {
@@ -63,6 +66,31 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+const STATUS_MESSAGES: Record<number, string> = {
+  400: 'Requête invalide : vérifiez les champs saisis.',
+  401: 'Session expirée ou absente : reconnectez-vous.',
+  403: "Accès refusé pour votre rôle ou votre coopérative.",
+  404: 'Ressource introuvable.',
+  409: 'Conflit : la ressource a été modifiée ou existe déjà.',
+  429: 'Trop de requêtes : réessayez dans quelques secondes.',
+  502: 'Service indisponible derrière la gateway.',
+  503: 'Service momentanément indisponible.',
+  504: 'Délai dépassé côté serveur.',
+};
+
+/** Message lisible : champ "detail" des ProblemDetail Spring, sinon message générique par statut. */
+async function errorMessage(res: Response): Promise<string> {
+  const text = await res.text().catch(() => '');
+  try {
+    const body = JSON.parse(text) as { detail?: string; message?: string; title?: string };
+    const detail = body.detail || body.message;
+    if (detail) return detail;
+  } catch {
+    /* corps non JSON */
+  }
+  return STATUS_MESSAGES[res.status] || `Erreur HTTP ${res.status}`;
 }
 
 function buildUrl(baseUrl: string, path: string, params?: Record<string, unknown>): string {
@@ -91,19 +119,25 @@ async function request<T>(
   if (options?.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  if (cfg.token.trim()) {
-    headers['Authorization'] = `Bearer ${cfg.token.trim()}`;
+  const token = await cfg.getToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(buildUrl(cfg.baseUrl, path, options?.params), {
-    method,
-    headers,
-    body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildUrl(cfg.baseUrl, path, options?.params), {
+      method,
+      headers,
+      body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, "Gateway injoignable : vérifiez la connexion réseau ou l'URL de la gateway.");
+  }
 
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new ApiError(res.status, text || `HTTP ${res.status} ${res.statusText}`);
+    if (res.status === 401) cfg.onUnauthorized?.();
+    throw new ApiError(res.status, await errorMessage(res));
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
