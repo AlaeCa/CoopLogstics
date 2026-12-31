@@ -49,6 +49,12 @@ const livraison = {
   dateLivraison: null,
   dateCreation: new Date('2026-12-07T10:00:00.000Z'),
   dateMaj: new Date('2026-12-07T10:00:00.000Z'),
+  chauffeurId: null,
+  destinationLibelle: null,
+  destinationVille: null,
+  destinationLatitude: null,
+  destinationLongitude: null,
+  destinationContact: null,
 };
 
 const incident = {

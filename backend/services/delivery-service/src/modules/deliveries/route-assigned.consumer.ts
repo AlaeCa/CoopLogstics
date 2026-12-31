@@ -1,3 +1,5 @@
+import { toDestinationColumns } from './delivery.destination';
+import { chauffeurIdSchema, destinationSchema } from './delivery.schemas';
 import type { Channel, ConsumeMessage } from 'amqplib';
 import { z } from 'zod';
 import { ROUTE_ASSIGNED_QUEUE } from '../../messaging/events';
@@ -7,11 +9,27 @@ export const routeAssignedSchema = z.object({
   eventId: z.string().min(1),
   tourneeId: z.coerce.bigint().positive(),
   commandeIds: z.array(z.coerce.bigint().positive()).min(1),
+  chauffeurId: chauffeurIdSchema.optional(),
+  destinations: z
+    .array(destinationSchema.extend({ commandeId: z.coerce.bigint().positive() }))
+    .optional(),
 });
 
 export async function handleRouteAssigned(content: Buffer): Promise<number> {
   const event = routeAssignedSchema.parse(JSON.parse(content.toString()));
-  return createDeliveriesForTournee(event.tourneeId, event.commandeIds);
+  const { chauffeurId, destinations } = event;
+  const assignment =
+    chauffeurId || destinations
+      ? {
+          chauffeurId,
+          destinations: new Map(destinations?.map((d) => [d.commandeId, toDestinationColumns(d)])),
+        }
+      : undefined;
+  return createDeliveriesForTournee(
+    event.tourneeId,
+    event.commandeIds,
+    ...(assignment ? [assignment] : []),
+  );
 }
 
 export async function startRouteAssignedConsumer(channel: Channel): Promise<void> {

@@ -17,7 +17,7 @@ import reactor.core.publisher.Mono;
 
 @Configuration
 class GatewaySecurity {
-    static final String MEMBER="MEMBRE_COOP", ADMIN="ADMIN_COOP", PLATFORM="PLATEFORME_ADMIN", TECH="SERVICE_TECHNIQUE";
+    static final String MEMBER="MEMBRE_COOP", ADMIN="ADMIN_COOP", PLATFORM="PLATEFORME_ADMIN", TECH="SERVICE_TECHNIQUE", DRIVER="CHAUFFEUR";
     @Bean
     ReactiveJwtDecoder decoder(@Value("${gateway.issuer}") String issuer,@Value("${gateway.audience}") String audience) {
         var decoder=NimbusReactiveJwtDecoder.withJwkSetUri(issuer.replaceAll("/$","")+"/protocol/openid-connect/certs").build();
@@ -54,11 +54,21 @@ class GatewaySecurity {
                 .pathMatchers(HttpMethod.POST,"/api/adresses").hasAnyRole(ADMIN,PLATFORM)
                 .pathMatchers(HttpMethod.PUT,"/api/cooperatives/{id}").hasAnyRole(ADMIN,PLATFORM)
                 .pathMatchers(HttpMethod.PATCH,"/api/commandes/{id}/statut","/api/reclamations/{id}/statut").hasAnyRole(ADMIN,PLATFORM)
+                .pathMatchers(HttpMethod.GET,"/api/me").hasAnyRole(MEMBER,ADMIN)
+                // Application mobile : delivery-service vérifie en plus que la ressource appartient au chauffeur
+                .pathMatchers(HttpMethod.GET,"/deliveries","/deliveries/{id}","/deliveries/{id}/proofs","/deliveries/{id}/incidents",
+                    "/tracking/tournees/{id}/positions","/tracking/tournees/{id}/positions/latest").hasAnyRole(DRIVER,ADMIN,PLATFORM)
+                .pathMatchers(HttpMethod.PATCH,"/deliveries/{id}/status").hasAnyRole(DRIVER,ADMIN,PLATFORM)
+                .pathMatchers(HttpMethod.POST,"/deliveries/{id}/proofs","/deliveries/{id}/incidents").hasAnyRole(DRIVER,ADMIN,PLATFORM)
+                .pathMatchers(HttpMethod.POST,"/tracking/tournees/{id}/positions").hasRole(DRIVER)
+                .pathMatchers(HttpMethod.GET,"/notifications/me").hasAnyRole(DRIVER,MEMBER,ADMIN,PLATFORM)
+                .pathMatchers(HttpMethod.POST,"/deliveries").hasAnyRole(ADMIN,PLATFORM)
+                .pathMatchers(HttpMethod.PATCH,"/deliveries/{id}/assignment").hasAnyRole(ADMIN,PLATFORM)
                 .anyExchange().denyAll())
             .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(jwt->{
                 Map<String,Object> realm=jwt.getClaimAsMap("realm_access");
                 var roles=realm!=null && realm.get("roles") instanceof Collection<?> values ? values : List.of();
-                var allowed=roles.contains(TECH)?Set.of(TECH):Set.of(MEMBER,ADMIN,PLATFORM);
+                var allowed=roles.contains(TECH)?Set.of(TECH):Set.of(MEMBER,ADMIN,PLATFORM,DRIVER);
                 var authorities=allowed.stream().filter(roles::contains).map(r->new SimpleGrantedAuthority("ROLE_"+r)).toList();
                 return Mono.just(new JwtAuthenticationToken(jwt,authorities));
             }))).build();

@@ -1,3 +1,4 @@
+import { assertTourneeAccess } from '../deliveries/delivery.access';
 import type { Socket } from 'socket.io';
 import { z, ZodError } from 'zod';
 import { AppError } from '../../errors/app-error';
@@ -43,6 +44,7 @@ export function registerTrackingHandlers(socket: Socket): void {
   socket.on(
     'tournee:subscribe',
     handler(tourneeIdSchema, async ({ tourneeId }) => {
+      await assertTourneeAccess(tourneeId, socket.data.user);
       await socket.join(tourneeRoom(tourneeId.toString()));
       return service.getLastPosition(tourneeId);
     }),
@@ -58,10 +60,11 @@ export function registerTrackingHandlers(socket: Socket): void {
 
   socket.on(
     'gps:update',
-    handler(gpsUpdateSchema, (position) => {
+    handler(gpsUpdateSchema, async (position) => {
       if (!hasAnyRole(socket.data.user, [ROLES.CHAUFFEUR])) {
         throw new AppError(403, 'FORBIDDEN', 'Seul un chauffeur peut envoyer sa position');
       }
+      await assertTourneeAccess(position.tourneeId, socket.data.user);
       return service.recordPosition(position);
     }),
   );

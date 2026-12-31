@@ -36,6 +36,13 @@ class GatewaySecurityTests {
         assertThat(call("GET","/api/tournees","demo").statusCode()).isEqualTo(403);
         assertThat(call("GET","/actuator/env","demo").statusCode()).isEqualTo(403);
     }
+    @Test void driverCannotReachOrderRoutesAndMemberCannotReachDeliveries() throws Exception {
+        roles("CHAUFFEUR");
+        assertThat(call("GET","/api/commandes","demo").statusCode()).isEqualTo(403);
+        assertThat(call("PATCH","/deliveries/1/assignment","demo").statusCode()).isEqualTo(403);
+        roles("MEMBRE_COOP");
+        assertThat(call("GET","/deliveries","demo").statusCode()).isEqualTo(403);
+    }
     @Test void serviceAccountCannotInheritMemberWriteAccess() throws Exception {
         roles("SERVICE_TECHNIQUE","MEMBRE_COOP");
         assertThat(call("POST","/api/imports/commandes","demo").statusCode()).isEqualTo(403);

@@ -55,12 +55,23 @@ model Livraison {
   dateCreation  DateTime        @default(now()) @map("date_creation")
   dateMaj       DateTime        @updatedAt @map("date_maj")
 
+  // Sujet Keycloak (claim "sub") du chauffeur affecté
+  chauffeurId String? @map("chauffeur_id")
+
+  // Copie de l'adresse de livraison, fournie par le producteur de la tournée
+  destinationLibelle   String? @map("destination_libelle")
+  destinationVille     String? @map("destination_ville")
+  destinationLatitude  Float?  @map("destination_latitude")
+  destinationLongitude Float?  @map("destination_longitude")
+  destinationContact   String? @map("destination_contact")
+
   preuves   PreuveLivraison[]
   incidents Incident[]
   
   @@unique([commandeId, tourneeId])
   @@index([commandeId])
   @@index([tourneeId])
+  @@index([chauffeurId])
   @@map("livraison")
 }
 

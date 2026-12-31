@@ -1,3 +1,6 @@
+import { toDestinationColumns } from './delivery.destination';
+import type { TourneeAssignment } from './delivery.repository';
+import type { AssignDeliveryInput } from './delivery.schemas';
 import type { StatutLivraison } from '@prisma/client';
 import { AppError } from '../../errors/app-error';
 import { deliveryRepository } from './delivery.repository';
@@ -7,7 +10,16 @@ import { publishEvent } from '../../messaging/publisher';
 import { ROUTING_KEYS } from '../../messaging/events';
 
 export async function createDelivery(input: CreateDeliveryInput) {
-  return deliveryRepository.create(input);
+  const { destination, ...data } = input;
+  return deliveryRepository.create({ ...data, ...toDestinationColumns(destination) });
+}
+
+export async function assignDelivery(id: number, input: AssignDeliveryInput) {
+  await getDeliveryById(id);
+  return deliveryRepository.assign(id, {
+    ...(input.chauffeurId !== undefined && { chauffeurId: input.chauffeurId }),
+    ...toDestinationColumns(input.destination),
+  });
 }
 
 export async function getDeliveryById(id: number) {
@@ -22,8 +34,16 @@ export async function listDeliveries(query: ListDeliveriesQuery) {
   return deliveryRepository.findMany(query);
 }
 
-export async function createDeliveriesForTournee(tourneeId: bigint, commandeIds: bigint[]) {
-  const result = await deliveryRepository.createManyForTournee(tourneeId, commandeIds);
+export async function createDeliveriesForTournee(
+  tourneeId: bigint,
+  commandeIds: bigint[],
+  assignment?: TourneeAssignment,
+) {
+  const result = await deliveryRepository.createManyForTournee(
+    tourneeId,
+    commandeIds,
+    ...(assignment ? [assignment] : []),
+  );
   return result.count;
 }
 

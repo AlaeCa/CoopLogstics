@@ -74,10 +74,11 @@ describe('Sécurité JWT', () => {
   });
 
   describe('Autorisation par rôle (403)', () => {
-    it('autorise tout utilisateur connecté à lire les livraisons', async () => {
+    it('refuse la lecture des livraisons à un membre de coopérative', async () => {
       const api = await apiAs(app, 'MEMBRE_COOP');
 
-      expect((await api.get('/deliveries')).status).toBe(200);
+      expect((await api.get('/deliveries')).status).toBe(403);
+      expect(deliveries.findMany).not.toHaveBeenCalled();
     });
 
     it("interdit à un membre de changer le statut d'une livraison", async () => {

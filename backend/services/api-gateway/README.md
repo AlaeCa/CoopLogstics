@@ -53,9 +53,9 @@ Les chemins sont transmis sans réécriture. Les GET publics se limitent à /act
 | lb://tournee | /api/tournees et /api/validations-mutualisation : fermé |
 | lb://simulation-service | /api/simulations : fermé |
 | lb://cost-allocation | /api/repartitions-cout : fermé |
-| DELIVERY_INTERNAL_URI | /deliveries : fermé |
+| DELIVERY_INTERNAL_URI | /deliveries, /tracking/tournees, /notifications/me : CHAUFFEUR (ses ressources seulement, contrôlé par delivery-service), ADMIN_COOP et PLATEFORME_ADMIN ; affectation et création réservées aux administrateurs ; MEMBRE_COOP : notifications seulement |
 
-Une autorisation d’ouverture par méthode et un contrôle de propriété côté service sont nécessaires pour les six dernières cibles. L’auto-publication par découverte est désactivée.
+Une autorisation d’ouverture par méthode et un contrôle de propriété côté service sont nécessaires pour les cinq cibles encore fermées. L’auto-publication par découverte est désactivée.
 
 ## Quota et erreurs
 

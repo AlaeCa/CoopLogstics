@@ -12,6 +12,10 @@ jest.mock('../../src/modules/tracking/tracking.repository', () => ({
   },
 }));
 
+jest.mock('../../src/modules/deliveries/delivery.repository', () => ({
+  deliveryRepository: { countForDriver: jest.fn().mockResolvedValue(1) },
+}));
+
 jest.mock('../../src/modules/tracking/tracking.cache', () => ({
   positionCache: { save: jest.fn(), get: jest.fn() },
 }));

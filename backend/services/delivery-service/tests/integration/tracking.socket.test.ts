@@ -19,6 +19,10 @@ jest.mock('../../src/modules/notifications/notification.repository', () => ({
   notificationRepository: { findPending: jest.fn().mockResolvedValue([]) },
 }));
 
+jest.mock('../../src/modules/deliveries/delivery.repository', () => ({
+  deliveryRepository: { countForDriver: jest.fn().mockResolvedValue(1) },
+}));
+
 jest.mock('../../src/modules/tracking/tracking.cache', () => ({
   positionCache: { save: jest.fn(), get: jest.fn() },
 }));
@@ -87,7 +91,7 @@ describe('Suivi GPS (Socket.io)', () => {
       horodatage: new Date('2026-12-06T10:00:00.000Z'),
     });
 
-    const client = await connectAs('MEMBRE_COOP');
+    const client = await connectAs('ADMIN_COOP');
     const chauffeur = await connectAs('CHAUFFEUR');
 
     const abonnement = await client.emitWithAck('tournee:subscribe', { tourneeId: '8' });

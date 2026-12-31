@@ -1,10 +1,10 @@
 $ErrorActionPreference='Stop'
 $root=(Get-Location).Path; $local=Join-Path $root '.local'; New-Item -ItemType Directory -Path $local -Force|Out-Null
-$names=@('KEYCLOAK_DEMO_ADMIN_PASSWORD','KEYCLOAK_DEMO_USER_A_PASSWORD','KEYCLOAK_DEMO_USER_B_PASSWORD','KEYCLOAK_BOOTSTRAP_PASSWORD')
+$names=@('KEYCLOAK_DEMO_ADMIN_PASSWORD','KEYCLOAK_DEMO_USER_A_PASSWORD','KEYCLOAK_DEMO_USER_B_PASSWORD','KEYCLOAK_DEMO_DRIVER_PASSWORD','KEYCLOAK_BOOTSTRAP_PASSWORD')
 function Get-LocalCredential([string]$name){$file=Join-Path $local ($name+'.clixml');if(Test-Path $file){try{return Import-Clixml -LiteralPath $file}catch{}};$random=[guid]::NewGuid().ToString('N')+[guid]::NewGuid().ToString('N');$credential=[pscredential]::new($name,(ConvertTo-SecureString $random -AsPlainText -Force));$credential|Export-Clixml -LiteralPath $file;$random=$null;return $credential}
 foreach($name in $names){$null=Get-LocalCredential $name}
 $template=Get-Content (Join-Path $root 'keycloak/realm-cooplogistics.template.json') -Raw
-foreach($name in $names[0..2]){$cred=Get-LocalCredential $name;$plain=[Net.NetworkCredential]::new('', $cred.Password).Password;$json=ConvertTo-Json -InputObject $plain -Compress;$template=$template.Replace('${'+$name+'}',$json);$plain=$null;$cred=$null}
+foreach($name in $names[0..3]){$cred=Get-LocalCredential $name;$plain=[Net.NetworkCredential]::new('', $cred.Password).Password;$json=ConvertTo-Json -InputObject $plain -Compress;$template=$template.Replace('${'+$name+'}',$json);$plain=$null;$cred=$null}
 $realm=Join-Path $local 'realm-cooplogistics.json';[IO.File]::WriteAllText($realm,$template,[Text.UTF8Encoding]::new($false));$template=$null
 $boot=Get-LocalCredential 'KEYCLOAK_BOOTSTRAP_PASSWORD';$plain=[Net.NetworkCredential]::new('', $boot.Password).Password
 $image='quay.io/keycloak/keycloak:26.4.7';$images=docker image ls --format '{{.Repository}}:{{.Tag}}';if($images -notcontains $image){docker pull $image;if($LASTEXITCODE -ne 0){throw 'Keycloak image pull failed'}}

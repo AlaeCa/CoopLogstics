@@ -1,3 +1,5 @@
+import { currentUser } from '../../middlewares/auth';
+import { getAccessibleDelivery } from '../deliveries/delivery.access';
 import type { Request, Response } from 'express';
 import { deliveryIdSchema } from '../deliveries/delivery.schemas';
 import { toProofDto } from './proof.mapper';
@@ -12,6 +14,7 @@ export async function addProof(req: Request, res: Response) {
   const { latitude, longitude } = proofBodySchema.parse(req.body);
   const files = req.files as ProofFiles | undefined;
 
+  await getAccessibleDelivery(id, currentUser(req));
   const preuve = await service.addProof(id, {
     latitude,
     longitude,
@@ -24,6 +27,7 @@ export async function addProof(req: Request, res: Response) {
 
 export async function listProofs(req: Request, res: Response) {
   const { id } = deliveryIdSchema.parse(req.params);
+  await getAccessibleDelivery(id, currentUser(req));
   const preuves = await service.listProofs(id);
   res.json(await Promise.all(preuves.map(toProofDto)));
 }
