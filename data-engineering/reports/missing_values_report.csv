@@ -1,0 +1,5 @@
+table,column,missing_values,percentage
+affectation_vehicule,date_fin,7,17.5
+arret,heure_reelle,113,28.11
+livraison,date_livraison,18,4.48
+tournee,date_fin,16,22.86

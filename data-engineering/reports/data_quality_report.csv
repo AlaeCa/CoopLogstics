@@ -1,0 +1,161 @@
+table,check,errors,details
+adresse,Primary key - duplicates,0,Identifiants dupliqués
+adresse,Primary key - missing,0,Identifiants manquants
+affectation_vehicule,Primary key - duplicates,0,Identifiants dupliqués
+affectation_vehicule,Primary key - missing,0,Identifiants manquants
+arret,Primary key - duplicates,0,Identifiants dupliqués
+arret,Primary key - missing,0,Identifiants manquants
+chauffeur,Primary key - duplicates,0,Identifiants dupliqués
+chauffeur,Primary key - missing,0,Identifiants manquants
+colis,Primary key - duplicates,0,Identifiants dupliqués
+colis,Primary key - missing,0,Identifiants manquants
+commande,Primary key - duplicates,0,Identifiants dupliqués
+commande,Primary key - missing,0,Identifiants manquants
+cooperative,Primary key - duplicates,0,Identifiants dupliqués
+cooperative,Primary key - missing,0,Identifiants manquants
+disponibilite,Primary key - duplicates,0,Identifiants dupliqués
+disponibilite,Primary key - missing,0,Identifiants manquants
+facture,Primary key - duplicates,0,Identifiants dupliqués
+facture,Primary key - missing,0,Identifiants manquants
+incident,Primary key - duplicates,0,Identifiants dupliqués
+incident,Primary key - missing,0,Identifiants manquants
+livraison,Primary key - duplicates,0,Identifiants dupliqués
+livraison,Primary key - missing,0,Identifiants manquants
+maintenance,Primary key - duplicates,0,Identifiants dupliqués
+maintenance,Primary key - missing,0,Identifiants manquants
+notification,Primary key - duplicates,0,Identifiants dupliqués
+notification,Primary key - missing,0,Identifiants manquants
+position_gps,Primary key - duplicates,0,Identifiants dupliqués
+position_gps,Primary key - missing,0,Identifiants manquants
+preuve_livraison,Primary key - duplicates,0,Identifiants dupliqués
+preuve_livraison,Primary key - missing,0,Identifiants manquants
+reclamation,Primary key - duplicates,0,Identifiants dupliqués
+reclamation,Primary key - missing,0,Identifiants manquants
+repartition_cout,Primary key - duplicates,0,Identifiants dupliqués
+repartition_cout,Primary key - missing,0,Identifiants manquants
+simulation,Primary key - duplicates,0,Identifiants dupliqués
+simulation,Primary key - missing,0,Identifiants manquants
+tournee,Primary key - duplicates,0,Identifiants dupliqués
+tournee,Primary key - missing,0,Identifiants manquants
+tournee_commande,Primary key - duplicates,0,Identifiants dupliqués
+tournee_commande,Primary key - missing,0,Identifiants manquants
+utilisateur,Primary key - duplicates,0,Identifiants dupliqués
+utilisateur,Primary key - missing,0,Identifiants manquants
+validation_mutualisation,Primary key - duplicates,0,Identifiants dupliqués
+validation_mutualisation,Primary key - missing,0,Identifiants manquants
+vehicule,Primary key - duplicates,0,Identifiants dupliqués
+vehicule,Primary key - missing,0,Identifiants manquants
+commande,Foreign key - cooperative_id -> cooperative,0,Références absentes dans la table parent
+commande,Foreign key - adresse_origine_id -> adresse,0,Références absentes dans la table parent
+commande,Foreign key - adresse_destination_id -> adresse,0,Références absentes dans la table parent
+colis,Foreign key - commande_id -> commande,0,Références absentes dans la table parent
+facture,Foreign key - cooperative_id -> cooperative,0,Références absentes dans la table parent
+livraison,Foreign key - commande_id -> commande,0,Références absentes dans la table parent
+livraison,Foreign key - tournee_id -> tournee,0,Références absentes dans la table parent
+incident,Foreign key - livraison_id -> livraison,0,Références absentes dans la table parent
+maintenance,Foreign key - vehicule_id -> vehicule,0,Références absentes dans la table parent
+position_gps,Foreign key - tournee_id -> tournee,0,Références absentes dans la table parent
+preuve_livraison,Foreign key - livraison_id -> livraison,0,Références absentes dans la table parent
+reclamation,Foreign key - commande_id -> commande,0,Références absentes dans la table parent
+repartition_cout,Foreign key - tournee_id -> tournee,0,Références absentes dans la table parent
+repartition_cout,Foreign key - cooperative_id -> cooperative,0,Références absentes dans la table parent
+simulation,Foreign key - tournee_id -> tournee,0,Références absentes dans la table parent
+tournee,Foreign key - vehicule_id -> vehicule,0,Références absentes dans la table parent
+tournee,Foreign key - chauffeur_id -> chauffeur,0,Références absentes dans la table parent
+tournee_commande,Foreign key - tournee_id -> tournee,0,Références absentes dans la table parent
+tournee_commande,Foreign key - commande_id -> commande,0,Références absentes dans la table parent
+arret,Foreign key - tournee_id -> tournee,0,Références absentes dans la table parent
+affectation_vehicule,Foreign key - vehicule_id -> vehicule,0,Références absentes dans la table parent
+affectation_vehicule,Foreign key - chauffeur_id -> chauffeur,0,Références absentes dans la table parent
+disponibilite,Foreign key - chauffeur_id -> chauffeur,0,Références absentes dans la table parent
+utilisateur,Foreign key - cooperative_id -> cooperative,0,Références absentes dans la table parent
+validation_mutualisation,Foreign key - tournee_id -> tournee,0,Références absentes dans la table parent
+validation_mutualisation,Foreign key - cooperative_id -> cooperative,0,Références absentes dans la table parent
+adresse,Date format - created_at,0,Dates non reconnues
+adresse,Date format - updated_at,0,Dates non reconnues
+affectation_vehicule,Date format - created_at,0,Dates non reconnues
+affectation_vehicule,Date format - updated_at,0,Dates non reconnues
+affectation_vehicule,Date format - date_debut,0,Dates non reconnues
+affectation_vehicule,Date format - date_fin,0,Dates non reconnues
+arret,Date format - created_at,0,Dates non reconnues
+arret,Date format - updated_at,0,Dates non reconnues
+chauffeur,Date format - created_at,0,Dates non reconnues
+chauffeur,Date format - updated_at,0,Dates non reconnues
+colis,Date format - created_at,0,Dates non reconnues
+colis,Date format - updated_at,0,Dates non reconnues
+commande,Date format - created_at,0,Dates non reconnues
+commande,Date format - updated_at,0,Dates non reconnues
+commande,Date format - date_creation,0,Dates non reconnues
+commande,Date format - livraison_souhaitee,0,Dates non reconnues
+cooperative,Date format - created_at,0,Dates non reconnues
+cooperative,Date format - updated_at,0,Dates non reconnues
+disponibilite,Date format - created_at,0,Dates non reconnues
+disponibilite,Date format - updated_at,0,Dates non reconnues
+disponibilite,Date format - date_debut,0,Dates non reconnues
+disponibilite,Date format - date_fin,0,Dates non reconnues
+facture,Date format - created_at,0,Dates non reconnues
+facture,Date format - updated_at,0,Dates non reconnues
+facture,Date format - date_emission,0,Dates non reconnues
+incident,Date format - created_at,0,Dates non reconnues
+incident,Date format - updated_at,0,Dates non reconnues
+incident,Date format - date_signalement,0,Dates non reconnues
+livraison,Date format - created_at,0,Dates non reconnues
+livraison,Date format - updated_at,0,Dates non reconnues
+livraison,Date format - date_livraison,0,Dates non reconnues
+maintenance,Date format - created_at,0,Dates non reconnues
+maintenance,Date format - updated_at,0,Dates non reconnues
+maintenance,Date format - date_debut,0,Dates non reconnues
+maintenance,Date format - date_fin,0,Dates non reconnues
+notification,Date format - created_at,0,Dates non reconnues
+notification,Date format - updated_at,0,Dates non reconnues
+position_gps,Date format - created_at,0,Dates non reconnues
+position_gps,Date format - updated_at,0,Dates non reconnues
+position_gps,Date format - horodatage,0,Dates non reconnues
+preuve_livraison,Date format - created_at,0,Dates non reconnues
+preuve_livraison,Date format - updated_at,0,Dates non reconnues
+preuve_livraison,Date format - date_validation,0,Dates non reconnues
+reclamation,Date format - created_at,0,Dates non reconnues
+reclamation,Date format - updated_at,0,Dates non reconnues
+repartition_cout,Date format - created_at,0,Dates non reconnues
+repartition_cout,Date format - updated_at,0,Dates non reconnues
+simulation,Date format - created_at,0,Dates non reconnues
+simulation,Date format - updated_at,0,Dates non reconnues
+simulation,Date format - date_simulation,0,Dates non reconnues
+tournee,Date format - created_at,0,Dates non reconnues
+tournee,Date format - updated_at,0,Dates non reconnues
+tournee,Date format - date_fin,0,Dates non reconnues
+tournee,Date format - date_depart,0,Dates non reconnues
+tournee_commande,Date format - created_at,0,Dates non reconnues
+tournee_commande,Date format - updated_at,0,Dates non reconnues
+utilisateur,Date format - created_at,0,Dates non reconnues
+utilisateur,Date format - updated_at,0,Dates non reconnues
+validation_mutualisation,Date format - created_at,0,Dates non reconnues
+validation_mutualisation,Date format - updated_at,0,Dates non reconnues
+validation_mutualisation,Date format - date_validation,0,Dates non reconnues
+vehicule,Date format - created_at,0,Dates non reconnues
+vehicule,Date format - updated_at,0,Dates non reconnues
+adresse,Numeric range - latitude,0,Valeurs hors limites attendues
+adresse,Numeric range - longitude,0,Valeurs hors limites attendues
+arret,Numeric range - latitude,0,Valeurs hors limites attendues
+arret,Numeric range - longitude,0,Valeurs hors limites attendues
+colis,Numeric range - poids,0,Valeurs hors limites attendues
+colis,Numeric range - volume,0,Valeurs hors limites attendues
+commande,Numeric range - poids_total,0,Valeurs hors limites attendues
+commande,Numeric range - volume_total,0,Valeurs hors limites attendues
+facture,Numeric range - montant_total,0,Valeurs hors limites attendues
+position_gps,Numeric range - latitude,0,Valeurs hors limites attendues
+position_gps,Numeric range - longitude,0,Valeurs hors limites attendues
+preuve_livraison,Numeric range - latitude,0,Valeurs hors limites attendues
+preuve_livraison,Numeric range - longitude,0,Valeurs hors limites attendues
+repartition_cout,Numeric range - montant,0,Valeurs hors limites attendues
+repartition_cout,Numeric range - pourcentage,0,Valeurs hors limites attendues
+simulation,Numeric range - cout_isole,0,Valeurs hors limites attendues
+simulation,Numeric range - cout_mutualise,0,Valeurs hors limites attendues
+simulation,Numeric range - economie_estimee,0,Valeurs hors limites attendues
+tournee,Numeric range - distance_totale,0,Valeurs hors limites attendues
+tournee,Numeric range - cout_total,0,Valeurs hors limites attendues
+tournee_commande,Numeric range - poids_charge,0,Valeurs hors limites attendues
+tournee_commande,Numeric range - volume_charge,0,Valeurs hors limites attendues
+vehicule,Numeric range - capacite_kg,0,Valeurs hors limites attendues
+vehicule,Numeric range - capacite_m3,0,Valeurs hors limites attendues
+vehicule,Numeric range - consommation,0,Valeurs hors limites attendues
